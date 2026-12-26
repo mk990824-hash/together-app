@@ -36,7 +36,7 @@ export function push(cur,fail){const hit=new Set();
    (!n[id]?deleteDoc(r):!o[id]?setDoc(r,copy(n[id])):updateDoc(r,diff(o[id],n[id]))).catch(e=>{if(e.code!=='not-found')fail(e)})}
   base[c]=copy(n)}
  return hit}
-export function listen({flush,data,ready,fail}){const got=new Set(),offs=COLL.map(c=>onSnapshot(collection(db,c),{includeMetadataChanges:c==='meta'},s=>{
+export function listen({flush,data,ready,fail}){const got=new Set(),offs=COLL.map(c=>onSnapshot(collection(db,c),{includeMetadataChanges:c==='meta'||c==='budget'},s=>{
   if(flush().has(c))return; // 방금 보낸 내용이 담긴 새 알림이 곧 온다
   const m={};s.forEach(d=>m[d.id]=d.data());base[c]=copy(m);data(c,m,s.metadata);
   if(!got.has(c)){got.add(c);if(got.size===COLL.length)ready()}},fail));

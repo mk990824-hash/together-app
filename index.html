@@ -154,7 +154,7 @@ const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const link=u=>{u=(u||'').trim();if(!u)return'';if(!/^[a-z][a-z\d+.-]*:/i.test(u))u='https://'+u;try{const x=new URL(u);return/^https?:$/.test(x.protocol)&&x.hostname.includes('.')?x.href:''}catch{return''}};
 let now=new Date();const mk=(y,m)=>{const d=new Date(y,m,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const CK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',X='<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>';
-const CATS=[['save','적금'],['common','같이 내는 돈'],['etc','내가 따로 쓰는 돈'],['rest','남는 돈']];
+const CATS=[['save','적금'],['common','고정지출'],['etc','내가 따로 쓰는 돈'],['rest','남는 돈']];
 
 let S={names:{a:'',b:''},lists:[],items:[],saves:[],stocks:[],budget:{}},live0=false;
 let fold={};try{fold=JSON.parse(localStorage.getItem(KEY+'-fold'))||{}}catch{}
@@ -169,7 +169,14 @@ const other=()=>me==='a'?'b':'a',nm=p=>S.names[p]||(p===me?'나':'상대방');
 const L=()=>S.items.filter(i=>i.list===view),cost=i=>i.price*(i.qty||1),sum=a=>a.reduce((t,i)=>t+cost(i),0);
 const live=a=>a.filter(i=>!(i.no&&!i.ok.a&&!i.ok.b)&&!i.hide),both=i=>i.ok.a&&i.ok.b;
 const month=()=>mk(now.getFullYear(),now.getMonth()+off);
-const blank=()=>({common:[{id:'rent',n:'월세 (관리비 포함)',a:0,b:0},{id:'live',n:'생활비 (공과금 포함)',a:0,b:0}],a:{pay:0,etc:[]},b:{pay:0,etc:[]}});
+// 고정지출 기본 항목
+const FIXED=[['rent','월세'],['care','관리비'],['live','생활비 (공과금 포함)'],['insure','보험료'],['phone','통신비'],['move','교통비']];
+const blank=()=>({fix:1,common:FIXED.map(([id,n])=>({id,n,a:0,b:0})),a:{pay:0,etc:[]},b:{pay:0,etc:[]}});
+// 예전에 만든 달에 기본 항목을 한 번만 채운다. 적어둔 이름과 금액은 그대로 두고, 지운 항목은 다시 만들지 않는다
+const fill=()=>{const c=mk(now.getFullYear(),now.getMonth()),k0=Object.keys(S.budget).filter(k=>k<=c).sort().pop()||c;let hit=false;
+ for(const[k,m]of Object.entries(S.budget)){if(k<k0||m.fix)continue;hit=true;m.fix=1;for(const e of m.common)if(e.n==='월세 (관리비 포함)'&&!e.a&&!e.b)e.n='월세';
+  m.common.push(...FIXED.filter(([,n])=>!m.common.some(e=>e.n.replace(/\s/g,'').startsWith(n.split(' ')[0]))).map(([id,n])=>({id,n,a:0,b:0})))}
+ return hit};
 // 그 달에 적은 게 없으면 가장 가까운 지난달 내용을 그대로 이어 쓴다
 const from=()=>Object.keys(S.budget).filter(k=>k<=month()).sort().pop();
 const M=()=>S.budget[from()]||blank(),B=p=>M()[p];
@@ -231,17 +238,17 @@ ${mine?`<button class="txt" data-do="new2" data-p="${p}" data-t="stocks">종목 
 
 const subs=(a,f)=>a.map(e=>`<div class="sub"><span>${E(e.n||'이름 없음')}</span><span>${W(f(e))}원</span></div>`).join('');
 function plan(){const m=month(),cm=M().common;
- const card=p=>{const b=B(p),c=calc(p);return`<section class="card">${head(p,`<button class="pill" data-do="bedit" data-p="${p}">수정</button>`)}<p class="pay">월급<b>${W(b.pay)}원</b></p>${strip(c)}${CATS.map(([k,l],n)=>`<div class="ln c${n}">${ico([0,1,3,4][n])}<div>${k==='etc'?'따로 쓰는 돈':l}</div>${k==='rest'||!c[k]?won(c[k]):`<b>-${W(c[k])}원</b>`}</div>${k==='etc'?subs(b.etc,e=>e.v):k==='common'?subs(cm,e=>e[p]):k==='save'?subs(own(S.saves,p).filter(x=>active(x,m)).map(x=>({n:x.name,v:x.amt})),e=>e.v):''}`).join('')}</section>`};
+ const card=p=>{const b=B(p),c=calc(p);return`<section class="card">${head(p,`<button class="pill" data-do="bedit" data-p="${p}">수정</button>`)}<p class="pay">월급<b>${W(b.pay)}원</b></p>${strip(c)}${CATS.map(([k,l],n)=>`<div class="ln c${n}">${ico([0,1,3,4][n])}<div>${k==='etc'?'따로 쓰는 돈':l}</div>${k==='rest'||!c[k]?won(c[k]):`<b>-${W(c[k])}원</b>`}</div>${k==='etc'?subs(b.etc,e=>e.v):k==='common'?subs(cm.filter(e=>e[p]),e=>e[p]):k==='save'?subs(own(S.saves,p).filter(x=>active(x,m)).map(x=>({n:x.name,v:x.amt})),e=>e.v):''}`).join('')}</section>`};
  return`<div class="mon"><button class="ic" data-do="prev" aria-label="이전 달"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button>${label(m)}<button class="ic" data-do="next" aria-label="다음 달"><svg viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg></button></div>
-<section class="card hero"><div class="ph" style="align-items:flex-start"><div style="flex:1"><span>같이 내는 돈</span><b style="display:block;font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.3">${W(add(cm,e=>e.a+e.b))}원</b></div><button class="pill" data-do="cmedit">수정</button></div>${cm.map(e=>`<div class="en"><span>${E(e.n||'이름 없음')}<small>${E(nm(me))} ${W(e[me])}원, ${E(nm(other()))} ${W(e[other()])}원</small></span><span><b>${W(e.a+e.b)}원</b></span></div>`).join('')}</section>${card(me)}${card(other())}<p class="note">한 번 적으면 다음 달에도 그대로 이어져요. 적금은 모은 돈에 적은 금액이 자동으로 들어와요.</p>`}
+<section class="card hero"><div class="ph" style="align-items:flex-start"><div style="flex:1"><span>둘이 합친 고정지출</span><b style="display:block;font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.3">${W(add(cm,e=>e.a+e.b))}원</b></div><button class="pill" data-do="cmedit">수정</button></div>${cm.map(e=>`<div class="en"><span>${E(e.n||'이름 없음')}<small>${E(nm(me))} ${W(e[me])}원, ${E(nm(other()))} ${W(e[other()])}원</small></span><span><b>${W(e.a+e.b)}원</b></span></div>`).join('')}</section>${card(me)}${card(other())}<p class="note">한 번 적으면 다음 달에도 그대로 이어져요. 적금은 모은 돈에 적은 금액이 자동으로 들어와요.</p>`}
 
 const top_=t=>`<div class="sh"><header><span>${t}</span><button class="ic" data-do="close" aria-label="닫기">${X}</button></header>`,DONE='<button class="done" data-do="close">완료</button>';
 const fld=(o,k,l,t='won',ph='')=>`<label class="fl"><span>${l}</span><input id="g-${k}" data-g="${k}" ${t==='won'?'class="won" inputmode="numeric"':t==='dec'?'data-n="1" inputmode="decimal"':t==='month'?'type="month"':'maxlength="30"'} autocomplete="off" placeholder="${ph||(t==='text'?'':'0')}" value="${E(t==='won'?(o[k]?W(o[k]):''):o[k]||'')}"></label>`;
 const obj=()=>cur?.t==='cats'?S.lists.find(l=>l.id===view)?.cats.find(c=>c.id===cur.id):S[cur?.t]?.find(x=>x.id===cur.id);
 const SH={
 plan(){const p=cur.id,b=B(p);return top_(`${E(nm(p))}, ${+month().slice(5)}월 돈 계획`)+`<label class="fl"><span>월급</span><input class="won" id="b-pay" data-b="pay" inputmode="numeric" placeholder="0" value="${b.pay?W(b.pay):''}"></label>
-<h3>따로 쓰는 돈</h3>${b.etc.map(e=>`<div class="er"><input data-e="${E(e.id)}" data-k="n" aria-label="쓸 곳" placeholder="예: 용돈" value="${E(e.n)}"><input class="won" data-e="${E(e.id)}" data-k="v" aria-label="금액" inputmode="numeric" placeholder="0" value="${e.v?W(e.v):''}"><button class="ic" data-do="edel" data-x="${E(e.id)}" aria-label="${E(e.n)} 지우기">${X}</button></div>`).join('')}<button class="txt" data-do="eadd">항목 추가</button><p class="note">적금은 모은 돈에서, 월세와 생활비는 같이 내는 돈에서 고칠 수 있어요.</p>${DONE}</div>`},
-common(){return top_(`${+month().slice(5)}월 같이 내는 돈`)+M().common.map(e=>`<div class="cm"><div><input data-c="${E(e.id)}" data-k="n" aria-label="항목 이름" placeholder="예: 데이트비" value="${E(e.n)}"><button class="ic" data-do="cmdel" data-x="${E(e.id)}" aria-label="${E(e.n)} 지우기">${X}</button></div><div class="g2">${[me,other()].map(p=>`<label>${E(nm(p))} 몫<input class="won" data-c="${E(e.id)}" data-k="${p}" inputmode="numeric" placeholder="0" value="${e[p]?W(e[p]):''}"></label>`).join('')}</div></div>`).join('')+`<button class="txt" data-do="cmadd">항목 추가</button>${DONE}</div>`},
+<h3>따로 쓰는 돈</h3>${b.etc.map(e=>`<div class="er"><input data-e="${E(e.id)}" data-k="n" aria-label="쓸 곳" placeholder="예: 용돈" value="${E(e.n)}"><input class="won" data-e="${E(e.id)}" data-k="v" aria-label="금액" inputmode="numeric" placeholder="0" value="${e.v?W(e.v):''}"><button class="ic" data-do="edel" data-x="${E(e.id)}" aria-label="${E(e.n)} 지우기">${X}</button></div>`).join('')}<button class="txt" data-do="eadd">항목 추가</button><p class="note">적금은 모은 돈에서, 월세나 보험료는 고정지출에서 고칠 수 있어요.</p>${DONE}</div>`},
+common(){return top_(`${+month().slice(5)}월 고정지출`)+M().common.map(e=>`<div class="cm"><div><input data-c="${E(e.id)}" data-k="n" aria-label="항목 이름" placeholder="예: 데이트비" value="${E(e.n)}"><button class="ic" data-do="cmdel" data-x="${E(e.id)}" aria-label="${E(e.n)} 지우기">${X}</button></div><div class="g2">${[me,other()].map(p=>`<label>${E(nm(p))} 몫<input class="won" data-c="${E(e.id)}" data-k="${p}" inputmode="numeric" placeholder="0" value="${e[p]?W(e[p]):''}"></label>`).join('')}</div></div>`).join('')+`<button class="txt" data-do="cmadd">항목 추가</button>${DONE}</div>`},
 saves(o){return top_('적금')+fld(o,'name','이름','text','예: 결혼 적금')+`<div class="g2">${fld(o,'amt','매달 넣는 금액')}<label class="fl"><span>입금일</span><select id="g-day" data-g="day" data-n="1">${Array.from({length:31},(_,i)=>`<option value="${i+1}" ${o.day===i+1?'selected':''}>매달 ${i+1}일</option>`).join('')}</select></label>${fld(o,'start','시작한 달','month')}${fld(o,'end','끝나는 달 (선택)','month')}</div>${fld(o,'base','시작 전에 이미 있던 돈 (선택)')}<p class="note">매달 금액이 바뀌면 끝나는 달을 적고, 바뀐 금액으로 새로 추가해 주세요.</p>${DONE}<button class="txt neg" style="width:100%" data-do="del2">이 적금 삭제</button></div>`},
 stocks(o){return top_('주식·배당주')+fld(o,'name','종목 이름','text','예: 삼성전자')+`<div class="g2">${fld(o,'qty','가진 수량 (주)','dec')}${fld(o,'now','지금 1주 가격 (원)')}${fld(o,'avg','산 평균 가격 (원)')}${fld(o,'div','1주당 1년 배당금 (원)')}</div>${DONE}<button class="txt neg" style="width:100%" data-do="del2">이 종목 삭제</button></div>`},
 cats(o){return top_('분류')+fld(o,'name','이름','text','예: 화장실, 거실, 1일차')+`<p class="note">목록에서 분류 이름을 꾹 누른 채 움직이면 순서를 바꿀 수 있어요.</p>${DONE}<button class="txt neg" style="width:100%" data-do="del2">분류 삭제 (물건은 남아요)</button></div>`}};
@@ -348,7 +355,7 @@ FB.onUser(u=>{stop?.();stop=null;on=false;live0=false;if(!u)return gate('login')
  stop=FB.listen({flush:()=>on?flush():new Set(),
   data(k,m,meta){const was=FB.canon(docs(S)[k]);
    if(k==='meta'){if(m.main)live0=true;else if(!meta.fromCache&&!live0){live0=true;take(k,m);if(!S.lists.length)S.lists.push({id:'0first',name:'우리 살 것들',bud:0,cats:[]});save();fresh();return}}
-   take(k,m);if(FB.canon(docs(S)[k])!==was)fresh()},
+   take(k,m);if(k==='budget'&&!meta.fromCache&&fill())save();if(FB.canon(docs(S)[k])!==was)fresh()},
   ready(){on=true;view=S.lists[0]?.id||'assets';buy=location.hash==='#final'&&!PG[view];gate('app');draw()},
   fail(e){on=false;gate(e.code==='permission-denied'?'저장 공간의 규칙이 아직 적용되지 않았어요. Firebase에서 규칙을 게시한 뒤 앱을 다시 열어주세요.':'연결하지 못했어요. 앱을 다시 열어주세요.')}})});
 const MSG={'auth/invalid-credential':'이메일이나 비밀번호가 맞지 않아요','auth/wrong-password':'이메일이나 비밀번호가 맞지 않아요','auth/user-not-found':'이메일이나 비밀번호가 맞지 않아요','auth/invalid-email':'이메일 주소를 확인해 주세요','auth/too-many-requests':'여러 번 틀렸어요. 잠시 뒤 다시 해주세요','auth/network-request-failed':'인터넷 연결을 확인해 주세요'};

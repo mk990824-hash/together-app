@@ -14,7 +14,7 @@ it('i07','l1','c3','수건 세트','그레이, 10장',32000,true,true,cm,{qty:2}
 it('i08','l1','c3','욕실 선반','스테인리스',27000,false,true,cp),
 it('i09','l1','','멀티탭','4구, 2m',14000,true,true,cp),
 it('i10','l2','d1','흑돼지 저녁','2인',66000,true,true,''),it('i11','l2','d2','카약 체험','2인',50000,false,true,'')],
-budget:{[ago(0)]:{common:[{id:'rent',n:'월세 (관리비 포함)',a:350000,b:350000},{id:'live',n:'생활비 (공과금 포함)',a:400000,b:400000},{id:'date',n:'데이트비',a:150000,b:150000}],a:{pay:3200000,etc:[{id:'e1',n:'용돈',v:400000},{id:'e2',n:'보험·통신비',v:250000}]},b:{pay:2900000,etc:[{id:'e3',n:'용돈',v:400000},{id:'e4',n:'부모님 선물',v:200000}]}}},
+budget:{[ago(0)]:{fix:1,common:[{id:'rent',n:'월세',a:300000,b:300000},{id:'care',n:'관리비',a:50000,b:50000},{id:'live',n:'생활비 (공과금 포함)',a:400000,b:400000},{id:'insure',n:'보험료',a:120000,b:90000},{id:'phone',n:'통신비',a:55000,b:60000},{id:'move',n:'교통비',a:70000,b:100000},{id:'date',n:'데이트비',a:150000,b:150000}],a:{pay:3200000,etc:[{id:'e1',n:'용돈',v:400000}]},b:{pay:2900000,etc:[{id:'e3',n:'용돈',v:400000},{id:'e4',n:'부모님 선물',v:200000}]}}},
 saves:[{id:'s1',who:'a',name:'결혼 적금',amt:700000,day:25,start:ago(14),end:'',base:0},{id:'s2',who:'a',name:'비상금',amt:300000,day:10,start:ago(6),end:'',base:2000000},{id:'s3',who:'b',name:'결혼 적금',amt:700000,day:25,start:ago(14),end:'',base:0},{id:'s4',who:'b',name:'청약',amt:100000,day:5,start:ago(20),end:'',base:0}],
 stocks:[{id:'t1',who:'a',name:'국내 배당주 (예시)',qty:40,avg:52000,now:57500,div:2400,at:''},{id:'t2',who:'b',name:'지수 ETF (예시)',qty:85,avg:15200,now:14800,div:300,at:''}]});
 const A=['lists','items','saves','stocks'],empty={v:4,names:{a:'',b:''},lists:[{id:'l0',name:'우리 살 것들',bud:0,cats:[]}],items:[],budget:{},saves:[],stocks:[]};
