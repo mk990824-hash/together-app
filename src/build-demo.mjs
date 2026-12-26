@@ -1,0 +1,12 @@
+import {readFileSync as R,writeFileSync as W} from 'fs';
+let s=R('index.html','utf8');const r=(a,b)=>{if(s.split(a).length!==2)throw Error('once: '+a);s=s.replace(a,()=>b)};
+r('import * as FB from "./vendor/firebase.js";',R('src/demo.js','utf8'));
+s=s.replace(/<meta name="robots"[\s\S]*?icons\/192\.png">\n/,`<meta name="claude:search" content="A Korean practice version of a planner for two people sharing money and purchases, laid out like a chat app on black with blue accents. Shopping lists with movable, foldable categories, two check marks per item, a budget, comments and a final check that totals agreed items by store; a savings page whose monthly deposits add up by themselves; and a monthly plan. Also called a couple budget app or 가계부.">\n`);
+r(',viewport-fit=cover','');
+r('<button id="exp">파일로 저장</button><button id="out">로그아웃</button>','<button id="exp">예시 다시 채우기</button><button id="out">비우기</button>');
+const i=s.indexOf("$('out').onclick="),j=s.indexOf("$('login').onsubmit",i);
+s=s.slice(0,i)+`const swap=(d,t)=>{const u=keep();for(const k in d)take(k,d[k]);view=S.lists[0].id;document.body.classList.remove('side');save();toast(t,u);draw()};
+$('exp').onclick=()=>swap(FB.sample(),'예시를 채웠어요');$('out').onclick=()=>swap(FB.empty(),'비웠어요');
+`+s.slice(j);
+r("$('net').textContent=navigator.onLine?'두 폰에 바로 반영돼요':'인터넷이 끊겼어요. 연결되면 자동으로 저장돼요'","$('net').textContent='연습용 예시안이에요. 이 폰에만 저장돼요'");
+W('demo.html',s);
