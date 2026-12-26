@@ -3,7 +3,7 @@ const FB=(()=>{const KEY='together-v1',now=new Date(),ago=n=>{const d=new Date(n
 const canon=v=>Array.isArray(v)?'['+v.map(canon)+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(v[k]))+'}':JSON.stringify(v??null);
 const cp='https://www.coupang.com/',oh='https://ohou.se/',cm='https://www.29cm.co.kr/';
 const it=(id,list,cat,name,opt,price,a,b,url,x={})=>({id,list,cat,name,opt,price,url,qty:1,ok:{a,b},no:false,hide:false,msgs:[],...x});
-const sample=()=>({v:4,names:{a:'',b:''},lists:[{id:'l1',name:'신혼집 채우기',bud:1200000,cats:[{id:'c1',name:'거실'},{id:'c2',name:'주방'},{id:'c3',name:'화장실'}]},{id:'l2',name:'제주 여행',bud:300000,cats:[{id:'d1',name:'1일차'},{id:'d2',name:'2일차'}]}],items:[
+const sample=()=>({v:4,names:{a:'',b:''},lists:[{id:'l1',name:'신혼집 채우기',bud:1200000,cats:[{id:'c1',name:'거실'},{id:'c2',name:'주방'},{id:'c3',name:'화장실'}],memo:{c1:'커튼 치수 재기, 러그 색 찾아보기'}},{id:'l2',name:'제주 여행',bud:300000,cats:[{id:'d1',name:'1일차'},{id:'d2',name:'2일차'}]}],items:[
 it('i01','l1','c1','로봇청소기','화이트, 물걸레 겸용',649000,true,true,cp,{msgs:[{by:'b',t:'물걸레 되는 걸로 하자'},{by:'a',t:'좋아 화이트로!'}]}),
 it('i02','l1','c1','2인용 소파','패브릭, 아이보리',420000,true,false,oh,{msgs:[{by:'b',t:'아이보리는 때 타지 않을까?'}]}),
 it('i03','l1','c1','원목 스툴','높이 45cm',58000,false,true,cm),
