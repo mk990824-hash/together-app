@@ -111,6 +111,12 @@ ul{list-style:none;margin:0;padding:0}
 .fin{width:100%;background:var(--gobg);color:var(--go);border-radius:16px;font-weight:700;display:flex;justify-content:space-between;align-items:center;padding:0 16px;margin-bottom:6px}.fin svg{width:18px}.fin:disabled{color:var(--faint);background:var(--side)}
 .st2 li{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:8px 0 8px 26px;border-top:1px solid var(--line)}.st2 small{display:block;font-size:12.5px;color:var(--mid)}.st2 button{text-align:start;flex:1}.st2 .r{text-align:end;flex:none}.st2 .r b{display:block}.st2 a{color:var(--go);font-weight:700;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;min-height:36px}.st2 .gh>b{color:var(--ink);font-size:15px}.st2 .gh{min-height:54px;margin:0}.st2 section:first-child .gh{border:0}
 .cm{border-top:1px solid var(--line);padding:10px 0}.cm>div{display:flex;gap:8px}.cm input{background:var(--up);border-radius:14px;padding:0 14px}.cm .g2{display:grid;margin-top:8px}.cm label{font-size:12.5px;color:var(--mid)}.cm label input{color:var(--ink);text-align:end}
+ul{overflow-x:clip}[data-i]{position:relative;touch-action:pan-y;transition:transform .18s}[data-i].mv{transition:none}
+[data-i].mv::before,[data-i].mv::after{position:absolute;top:0;bottom:0;width:100%;display:flex;align-items:center;font-size:14px;font-weight:700;color:var(--mid);background:var(--up)}
+[data-i].mv::before{content:"구매함";right:100%;justify-content:flex-end;padding-inline-end:20px}[data-i].mv::after{content:"구매 취소";left:100%;padding-inline-start:20px}
+[data-i].mv.hit::before{background:var(--go);color:var(--ongo)}[data-i].mv.hit::after{background:#5b5f65;color:#fff}
+.got{display:inline-flex;align-items:center;gap:3px;background:var(--go);color:var(--ongo);font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px 1px 5px;margin-inline-start:7px;vertical-align:1px;white-space:nowrap}.got svg{width:13px;height:13px;stroke-width:3}
+.it.b .nm{color:var(--mid)}.it.b .pr{color:var(--mid)}
 #cats{padding:4px 0 0 4px}
 
 dialog{border:0;padding:0;background:var(--box);color:var(--ink);width:min(520px,100%);max-height:88%;border-radius:24px;margin:auto}
@@ -121,8 +127,9 @@ dialog::backdrop{background:#0007}
 .ms{display:flex;flex-direction:column;gap:6px;margin:10px 0}.ms p{margin:0;max-width:82%;align-self:flex-start}.ms .me{align-self:flex-end;background:var(--up);border-radius:18px;padding:8px 14px}
 .ms small{display:block;color:var(--mid);font-size:12px}
 #say{display:flex;gap:6px;border:1px solid var(--line);border-radius:26px;padding:4px 4px 4px 14px}
-#toast{position:fixed;bottom:150px;left:50%;transform:translateX(-50%);background:#2a2c2f;color:var(--ink);font-size:13px;border-radius:20px;padding:0 14px;min-height:38px;display:flex;align-items:center;gap:6px;box-shadow:0 6px 24px #0008;white-space:nowrap;z-index:9}
-#toast button{padding:0 6px;font-weight:700;color:var(--go)}
+#toast{pointer-events:none;position:fixed;bottom:150px;left:50%;transform:translateX(-50%);background:#2a2c2f;color:var(--ink);font-size:13px;border-radius:20px;padding:0 14px;min-height:38px;display:flex;align-items:center;gap:6px;box-shadow:0 6px 24px #0008;white-space:nowrap;z-index:9}
+body:has(#add[hidden]) #toast{bottom:28px}
+#toast button{pointer-events:auto;padding:0 6px;font-weight:700;color:var(--go)}
 
 @media(max-width:820px){
 #menu{display:grid}
@@ -168,7 +175,7 @@ const save=()=>{try{localStorage.setItem(KEY+'-fold',JSON.stringify(fold))}catch
 const TO=$('toast');let buy=false,opened=new Set(),me='a',view=S.lists[0]?.id||'assets',pick='',bar=11,showHid=false,cur=null,off=0,tt;
 const other=()=>me==='a'?'b':'a',nm=p=>S.names[p]||(p===me?'나':'상대방');
 const L=()=>S.items.filter(i=>i.list===view),cost=i=>i.price*(i.qty||1),sum=a=>a.reduce((t,i)=>t+cost(i),0);
-const live=a=>a.filter(i=>!(i.no&&!i.ok.a&&!i.ok.b)&&!i.hide),both=i=>i.ok.a&&i.ok.b;
+const live=a=>a.filter(i=>(i.bought||!(i.no&&!i.ok.a&&!i.ok.b))&&!i.hide),both=i=>i.ok.a&&i.ok.b;
 const month=()=>mk(now.getFullYear(),now.getMonth()+off);
 // 고정지출 기본 항목: 같이 내는 것과 각자 내는 것
 const SHARED=[['rent','월세'],['care','관리비'],['live','생활비 (공과금 포함)']],MINE=[['insure','보험료'],['phone','통신비'],['move','교통비']];
@@ -206,23 +213,29 @@ const what=i=>[i.opt,i.qty>1?i.qty+'개':''].filter(Boolean).join(', ');
 const SHOPS=[['coupang.com','쿠팡'],['coupa.ng','쿠팡'],['ohou.se','오늘의집'],['29cm.co.kr','29CM'],['29cm.onelink.me','29CM'],['musinsa.com','무신사'],['naver.com','네이버'],['naver.me','네이버'],['gmarket.co.kr','G마켓'],['auction.co.kr','옥션'],['11st.co.kr','11번가'],['ssg.com','SSG'],['ikea.com','이케아'],['kurly.com','컬리'],['daisomall.co.kr','다이소'],['lotteon.com','롯데온'],['kakao.com','카카오'],['aliexpress.com','알리익스프레스'],['temu.com','테무'],['amazon.com','아마존']];
 const auto=i=>{const u=link(i.url);if(!u)return'';const h=new URL(u).hostname.replace(/^(www|m)\./,'');return SHOPS.find(([d])=>h===d||h.endsWith('.'+d))?.[1]||h};
 const store=i=>(i.shop||'').trim()||auto(i)||'구매처 없음';
-function final(){const a=live(L()),ok=a.filter(both),one=a.length-ok.length,T=sum(ok),g=S.lists.find(l=>l.id===view).bud||0,m=new Map();for(const i of ok){const k=store(i);m.set(k,[...m.get(k)||[],i])}
- return`<section class="card hero"><span>둘 다 찬성한 물건 ${ok.length}개</span><b>${W(T)}원</b>${g?`<span class="${T>g?'neg':''}">예산 ${W(g)}원에서 ${T>g?W(T-g)+'원 초과':W(g-T)+'원 남음'}</span>`:''}</section>
-${ok.length?`<div class="card st2">${[...m].sort((x,y)=>sum(y[1])-sum(x[1])).map(([k,v])=>{const o=opened.has(k);return`<section><div class="gh"><button data-do="shopfold" data-x="${E(k)}" aria-expanded="${o}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>${E(k)}<small>${v.length}개</small></button><b>${W(sum(v))}원</b></div>${o?`<ul>${v.map(i=>{const u=link(i.url);return`<li data-i="${E(i.id)}"><button data-do="open">${E(i.name)}<small>${E(what(i))}</small></button><span class="r"><b>${i.price?W(cost(i))+'원':'금액 미정'}</b>${u?`<a href="${E(u)}" target="_blank" rel="noopener noreferrer">사러 가기</a>`:''}</span></li>`}).join('')}</ul>`:''}</section>`}).join('')}</div>`:'<p class="empty">아직 둘 다 찬성한 물건이 없어요.</p>'}
-${one?`<p class="note">아직 둘 다 찬성하지 않은 ${one}개는 빠져 있어요.</p>`:''}`}
+function final(){const a=live(L()),had=paid(a),ok=a.filter(i=>both(i)&&!i.bought),one=a.length-ok.length-had.length,T=sum(ok),H=sum(had),g=S.lists.find(l=>l.id===view).bud||0,m=new Map();for(const i of ok){const k=store(i);m.set(k,[...m.get(k)||[],i])}
+ const li=i=>{const u=link(i.url);return`<li data-i="${E(i.id)}"><button data-do="open"><span>${E(i.name)}</span>${i.bought?GOT:''}<small>${E([what(i),i.bought?when(i):''].filter(Boolean).join(', '))}</small></button><span class="r"><b>${i.price?W(cost(i))+'원':'금액 미정'}</b>${u&&!i.bought?`<a href="${E(u)}" target="_blank" rel="noopener noreferrer">사러 가기</a>`:''}</span></li>`};
+ const sec=(k,l,v)=>{const o=opened.has(k);return`<section><div class="gh"><button data-do="shopfold" data-x="${E(k)}" aria-expanded="${o}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>${E(l)}<small>${v.length}개</small></button><b>${W(sum(v))}원</b></div>${o?`<ul>${v.map(li).join('')}</ul>`:''}</section>`};
+ return`<section class="card hero"><span>앞으로 살 것 ${ok.length}개</span><b>${W(T)}원</b>${had.length?`<span style="display:block">이미 산 것까지 합치면 ${W(T+H)}원</span>`:''}${g?`<span class="${T+H>g?'neg':''}">예산 ${W(g)}원에서 ${T+H>g?W(T+H-g)+'원 초과':W(g-T-H)+'원 남음'}</span>`:''}</section>
+${ok.length?`<div class="card st2">${[...m].sort((x,y)=>sum(y[1])-sum(x[1])).map(([k,v])=>sec(k,k,v)).join('')}</div>`:`<p class="empty">${had.length?'찬성한 물건을 모두 샀어요.':'아직 둘 다 찬성한 물건이 없어요.'}</p>`}
+${had.length?`<div class="card st2">${sec('\n','이미 산 것',had)}</div>`:''}
+${ok.length?'<p class="note">샀으면 물건을 오른쪽으로 밀어주세요. 왼쪽으로 밀면 취소돼요.</p>':''}${one?`<p class="note">아직 둘 다 찬성하지 않은 ${one}개는 빠져 있어요.</p>`:''}`}
 
-function row(i){const n=i.ok.a+i.ok.b,u=link(i.url),no=i.no&&!n,dead=no||i.hide;
- return`<li class="it ${dead?'':'s'+n} ${no?'no':''}" data-i="${E(i.id)}"><div class="ck">${[me,other()].map(p=>`<button data-do="ok" data-p="${p}" aria-pressed="${!!i.ok[p]}" aria-label="${E(nm(p))} 찬성" ${p===me&&!i.hide?'':'disabled'}><i>${CK}</i><span>${E(p===me?nm(p):S.names[p]||'상대')}</span></button>`).join('')}</div>
-<div class="inf"><button class="open" data-do="open"><span class="nm">${E(i.name)}</span><span class="pr">${i.price?W(cost(i))+'원':'금액 미정'}</span></button>${i.opt||i.qty>1?`<div class="op">${E(what(i))}</div>`:''}
+const GOT=`<span class="got">${CK}구매함</span>`,when=i=>{const d=new Date(i.bought.at);return`${d.getMonth()+1}월 ${d.getDate()}일 ${nm(i.bought.by)} 구매`};
+const last=a=>[...a].sort((x,y)=>!!x.bought-!!y.bought),paid=a=>a.filter(i=>i.bought);
+function row(i){const n=i.ok.a+i.ok.b,u=link(i.url),no=i.no&&!n&&!i.bought,dead=no||i.hide;
+ return`<li class="it ${dead?'':'s'+n} ${no?'no':''} ${i.bought?'b':''}" data-i="${E(i.id)}"><div class="ck">${[me,other()].map(p=>`<button data-do="ok" data-p="${p}" aria-pressed="${!!i.ok[p]}" aria-label="${E(nm(p))} 찬성" ${p===me&&!i.hide?'':'disabled'}><i>${CK}</i><span>${E(p===me?nm(p):S.names[p]||'상대')}</span></button>`).join('')}</div>
+<div class="inf"><button class="open" data-do="open"><span><span class="nm">${E(i.name)}</span>${i.bought?GOT:''}</span><span class="pr">${i.price?W(cost(i))+'원':'금액 미정'}</span></button>${i.opt||i.qty>1||i.bought?`<div class="op">${E([what(i),i.bought?when(i):''].filter(Boolean).join(', '))}</div>`:''}
 <div class="act">${u?`<a href="${E(u)}" target="_blank" rel="noopener noreferrer">구매 링크</a>`:''}<button data-do="open">대화${i.msgs.length?' '+i.msgs.length:''}</button><button data-do="hide">${i.hide?'다시 보이기':'숨기기'}</button></div></div></li>`}
 
 function notes(){const g=S.lists.find(l=>l.id===view)?.bud||0;[live(L()),live(L()).filter(both)].forEach((a,n)=>{const e=$('n'+n),d=g-sum(a);e.textContent=!g?'':d<0?W(-d)+'원 초과':W(d)+'원 남음';e.classList.toggle('neg',g>0&&d<0)})}
 const groups=l=>{const a=[...l.cats];a.splice(l.np??a.length,0,{id:'',name:'분류 없음'});return a};
 const arrange=o=>{const l=S.lists.find(l=>l.id===view),rank=i=>{const n=o.indexOf(i);return n<0?groups(l).findIndex(c=>c.id===i):n};const a=groups(l).sort((x,y)=>rank(x.id)-rank(y.id));l.cats=a.filter(c=>c.id);if(o.includes(''))l.np=a.findIndex(c=>!c.id);save();draw()};
 function shop(){const bud=S.lists.find(l=>l.id===view).bud,cats=S.lists.find(l=>l.id===view).cats,a=L(),v=a.filter(i=>!i.hide),h=a.filter(i=>i.hide),T=sum(live(a)),O=sum(live(a).filter(both));
- return`<div class="sum"><div><span>총 금액</span><b>${W(T)}원</b><small id="n0"></small></div><div class="g"><span>둘 다 찬성한 금액</span><b>${W(O)}원</b><small id="n1"></small></div><div class="bar"><i style="width:${T?O/T*100:0}%"></i></div><label>예산<input id="bud" class="won" inputmode="numeric" autocomplete="off" placeholder="눌러서 정하기" value="${bud?W(bud):''}"></label></div>
-${a.length?'':'<p class="empty">아직 담은 물건이 없어요.<br>아래에 이름을 적어 추가해 보세요.</p>'}<button class="fin" data-do="final" ${live(a).some(both)?'':'disabled'}><span>최종 확인</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><div class="tools"><button class="txt" data-do="cadd">분류 추가</button>${cats.length?`<button class="txt" data-do="foldall">${cats.every(c=>fold[c.id])?'모두 펴기':'모두 접기'}</button>`:''}</div>
-${cats.length?groups(S.lists.find(l=>l.id===view)).map(c=>{const g=v.filter(i=>c.id?i.cat===c.id:!cats.some(k=>k.id===i.cat)),k=c.id||view,open=!fold[k];return c.id||g.length?`<section data-c="${E(c.id)}"><div class="gh"><button data-do="fold" data-x="${E(k)}" aria-expanded="${open}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>${E(c.name||'이름 없는 분류')}<small>${g.length}개</small></button><b>${W(sum(live(g)))}원</b>${c.id?`<button class="ic" data-do="cedit" data-x="${E(c.id)}" aria-label="${E(c.name)} 분류 고치기"><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18z"/></svg></button>`:''}</div>${open&&c.id?`<textarea class="memo" rows="1" data-m="${E(c.id)}" maxlength="1000" aria-label="${E(c.name)} 메모" placeholder="메모 (찾아볼 것, 살 것)">${E(S.lists.find(l=>l.id===view).memo?.[c.id])}</textarea>`:''}${open?`<ul>${g.map(row).join('')}</ul>`:''}</section>`:''}).join(''):`<ul>${v.map(row).join('')}</ul>`}
+ return`<div class="sum"><div><span>총 금액</span><b>${W(T)}원</b><small id="n0"></small></div><div class="g"><span>둘 다 찬성한 금액</span><b>${W(O)}원</b><small id="n1"></small></div><div class="bar"><i style="width:${T?O/T*100:0}%"></i></div>${paid(v).length?`<span style="grid-column:1/-1">구매한 금액 ${W(sum(paid(v)))}원, 둘 다 찬성했고 아직 안 산 금액 ${W(sum(live(a).filter(i=>both(i)&&!i.bought)))}원</span>`:''}<label>예산<input id="bud" class="won" inputmode="numeric" autocomplete="off" placeholder="눌러서 정하기" value="${bud?W(bud):''}"></label></div>
+${a.length?'':'<p class="empty">아직 담은 물건이 없어요.<br>아래에 이름을 적어 추가해 보세요.</p>'}<button class="fin" data-do="final" ${live(a).some(i=>both(i)||i.bought)?'':'disabled'}><span>최종 확인</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><div class="tools"><button class="txt" data-do="cadd">분류 추가</button>${cats.length?`<button class="txt" data-do="foldall">${cats.every(c=>fold[c.id])?'모두 펴기':'모두 접기'}</button>`:''}</div>
+${cats.length?groups(S.lists.find(l=>l.id===view)).map(c=>{const g=v.filter(i=>c.id?i.cat===c.id:!cats.some(k=>k.id===i.cat)),k=c.id||view,open=!fold[k];return c.id||g.length?`<section data-c="${E(c.id)}"><div class="gh"><button data-do="fold" data-x="${E(k)}" aria-expanded="${open}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>${E(c.name||'이름 없는 분류')}<small>${g.length}개${paid(g).length?` 중 ${paid(g).length}개 구매`:''}</small></button><b>${W(sum(live(g)))}원</b>${c.id?`<button class="ic" data-do="cedit" data-x="${E(c.id)}" aria-label="${E(c.name)} 분류 고치기"><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18z"/></svg></button>`:''}</div>${open&&c.id?`<textarea class="memo" rows="1" data-m="${E(c.id)}" maxlength="1000" aria-label="${E(c.name)} 메모" placeholder="메모 (찾아볼 것, 살 것)">${E(S.lists.find(l=>l.id===view).memo?.[c.id])}</textarea>`:''}${open?`<ul>${last(g).map(row).join('')}</ul>`:''}</section>`:''}).join(''):`<ul>${last(v).map(row).join('')}</ul>`}
+${v.length&&!paid(v).length?'<p class="note">샀으면 물건을 오른쪽으로 밀어보세요. 왼쪽으로 밀면 취소돼요.</p>':''}
 ${h.length?`<button id="hid" data-do="hid" aria-expanded="${showHid}">숨긴 물건 ${h.length}개 (${W(sum(h))}원) ${showHid?'접기':'보기'}</button>${showHid?`<ul>${h.map(row).join('')}</ul>`:''}`:''}`}
 
 const IC=['<path d="M4 11a8 6 0 0114-3l2-1v4l1 1v3h-2l-2 2v2h-3v-1h-4v1H7v-3a6 6 0 01-3-5zM15 10h.01"/>','<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>','<path d="M6 4h12v16l-3-2-3 2-3-2-3 2zM9 9h6M9 13h6"/>','<path d="M4 6h16M4 12h16M4 18h10"/>','<path d="M12 8v4l3 2M12 4a8 8 0 100 16 8 8 0 000-16z"/>'];
@@ -274,11 +287,13 @@ const talk=i=>i.msgs.map(m=>`<p class="${m.by===me?'me':''}">${m.by===me?'':`<sm
 function sheet(){const i=obj();if(!['plan','common'].includes(cur?.t)&&!i)return $('dlg').close();if(SH[cur.t]){$('dlg').innerHTML=SH[cur.t](i);return}const cs=chipset(S.lists.find(l=>l.id===i.list)?.cats.some(c=>c.id===i.cat)?i.cat:'','setcat');
  $('dlg').innerHTML=`<div class="sh"><header><span>물건 자세히</span><button class="ic" data-do="close" aria-label="닫기">${X}</button></header>
 ${[['name','이름',i.name],['url','링크',i.url],['opt','옵션',i.opt],['price','1개 금액',i.price?W(i.price):''],['qty','수량',i.qty||1],['shop','구매처',i.shop||'']].map(([k,l,v])=>`<label class="f"><span>${l}</span><input id="d-${k}" data-d="${k}" ${k==='price'?'class="won" inputmode="numeric"':k==='qty'?'inputmode="numeric"':''} value="${E(v)}" placeholder="${k==='shop'?E(auto(i)||'예: 쿠팡'):l+' 입력'}"></label>`).join('')}
-${cs?`<div class="f"><span>분류</span><div class="chips">${cs}</div></div>`:''}<div class="bt"><button data-do="hide">${i.hide?'다시 보이기':'숨기기'}</button><button class="neg" data-do="del">삭제</button></div>
+${cs?`<div class="f"><span>분류</span><div class="chips">${cs}</div></div>`:''}<div class="bt"><button data-do="buy" style="grid-column:1/-1">${i.bought?'구매 취소':'구매했어요'}</button><button data-do="hide">${i.hide?'다시 보이기':'숨기기'}</button><button class="neg" data-do="del">삭제</button></div>
 <div class="ms">${talk(i)}</div>
 <form id="say"><input id="sayt" placeholder="이 물건에 대해 이야기하기" aria-label="메시지" autocomplete="off"><button class="send" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form></div>`}
 
+const setBuy=(i,v)=>{if(!i||!!i.bought===v)return;const u=keep();if(v)i.bought={by:me,at:Date.now()};else delete i.bought;toast(v?'구매함으로 표시했어요':'구매를 취소했어요',u)};
 const acts={
+ buy(i){setBuy(i,!i.bought)},
  ok(i){i.ok[me]=!i.ok[me];i.no=!i.ok.a&&!i.ok.b;if(both(i))toast('둘 다 골랐어요');else if(i.no)toast('총 금액에서 뺐어요')},
  hide(i){i.hide=!i.hide;if(i.hide)toast('숨기고 총 금액에서 뺐어요')},
  del(i){const u=keep();S.items=S.items.filter(x=>x!==i);$('dlg').close();toast('삭제했어요',u)},
@@ -339,14 +354,22 @@ document.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:f
 V.addEventListener('contextmenu',e=>{if(e.target.closest('[data-c] .gh'))e.preventDefault()});
 document.addEventListener('click',e=>{if(eat){eat=false;e.stopPropagation();e.preventDefault()}},true);
 V.addEventListener('keydown',e=>{const x=e.target.closest('[data-c]')?.dataset.c;if(x===undefined||!e.altKey||!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault();const o=[...V.querySelectorAll('[data-c]')].map(x=>x.dataset.c),n=o.indexOf(x),m=n+(e.key==='ArrowUp'?-1:1);if(m>=0&&m<o.length){[o[n],o[m]]=[o[m],o[n]];arrange(o);V.querySelector(`[data-c="${x}"] button`).focus()}});
+// 물건을 옆으로 밀기: 오른쪽은 구매함, 왼쪽은 취소
+let sw=null;
+V.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-i]');if(!el||e.button||e.clientX<16)return;const i=S.items.find(x=>x.id===el.dataset.i);if(i&&!i.hide)sw={el,i,x:e.clientX,y:e.clientY,on:false,d:0}});
+addEventListener('pointermove',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+ if(!sw.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){sw=null;return}if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy)*1.3)return;sw.on=true;sw.el.classList.add('mv')}
+ const can=sw.i.bought?dx<0:dx>0;sw.d=can?dx:0;sw.el.style.transform=`translateX(${can?Math.sign(dx)*Math.min(Math.abs(dx),150):dx/8}px)`;sw.el.classList.toggle('hit',Math.abs(sw.d)>76)});
+const letgo=ok=>{const w=sw;sw=null;if(!w?.on)return;w.el.classList.remove('mv','hit');w.el.style.transform='';eat=true;setTimeout(()=>eat=false,60);if(ok&&Math.abs(w.d)>76){setBuy(S.items.find(x=>x.id===w.i.id),!w.i.bought);save();draw()}};
+addEventListener('pointerup',()=>letgo(true));addEventListener('pointercancel',()=>letgo(false));
 $('menu').onclick=()=>document.body.classList.add('side');$('dim').onclick=()=>document.body.classList.remove('side');
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('side')});
 addEventListener('pagehide',flush);
 
 // 상대방이 바꾼 내용이 들어오면 다시 그린다. 내가 쓰고 있는 칸은 건드리지 않는다
 let on=false,todo=false,stop=null;
-const busy=()=>drag||document.activeElement?.matches('#bud,.memo');
-function fresh(){if(!on)return;if(busy()){todo=true;if(!drag&&!PG[view]&&!buy&&$('n0'))notes();return}todo=false;draw();const d=$('dlg');if(!d.open)return;
+const busy=()=>drag||sw?.on||document.activeElement?.matches('#bud,.memo');
+function fresh(){if(!on)return;if(busy()){todo=true;if(!drag&&!sw&&!PG[view]&&!buy&&$('n0'))notes();return}todo=false;draw();const d=$('dlg');if(!d.open)return;
  if(!['plan','common'].includes(cur.t)&&!obj()){d.close();toast('상대방이 지웠어요');return}
  const f=d.contains(document.activeElement)&&document.activeElement.matches('input,select');
  if(cur.t==='items'){d.querySelector('.ms').innerHTML=talk(obj());if(f)return;const t=$('sayt').value,y=d.scrollTop;sheet();$('sayt').value=t;d.scrollTop=y}
