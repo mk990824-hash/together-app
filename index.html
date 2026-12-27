@@ -124,7 +124,8 @@ ul{overflow-x:clip}[data-i]{position:relative;touch-action:pan-y;transition:tran
 .th{width:42px;height:42px;border-radius:10px;object-fit:cover;flex:none;background:#fff;display:block;-webkit-user-drag:none;pointer-events:none}.it.no .th{opacity:.45}
 .st2 li:has(.th){padding-inline-start:0}
 .ph2{display:flex;align-items:center;gap:14px;padding:4px 0 12px}.ph2 img{width:112px;height:112px;border-radius:16px;object-fit:cover;background:#fff;flex:none}.ph2 div{display:grid;gap:0;justify-items:start}.pf{position:relative;display:flex;align-items:center;min-height:44px;overflow:hidden}.pf input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0;cursor:pointer}.pf:focus-within{outline:2px solid var(--go);border-radius:8px}
-.ph2 button,.pf{font-size:14px;font-weight:700;color:var(--go)}.ph2 .neg{color:var(--bad)}
+.slot{width:42px;height:42px;min-height:0!important;flex:none;align-self:flex-start;justify-content:center;border-radius:10px;border:1px dashed #5b5f65;color:var(--mid)}.slot svg{width:20px}
+.ph2 button,.ph2 .pf{font-size:14px;font-weight:700;color:var(--go)}.ph2 .neg{color:var(--bad)}
 .zb{flex:none!important;min-height:0;align-self:flex-start;border-radius:10px}.ph2 .zb{border-radius:16px}
 #pv{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;background:#000;overflow:hidden}#pv .pz{width:100%;height:100%;overflow:auto;touch-action:pan-x pan-y;display:grid;scrollbar-width:none}
 #pv img{display:block;margin:auto;object-fit:contain;-webkit-user-drag:none}#pv .ic{position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;background:#0009;color:#fff;border-radius:50%}
@@ -243,7 +244,7 @@ const GOT=`<span class="got">${CK}구매함</span>`,when=i=>{const d=new Date(i.
 // 물건 순서: 손으로 옮긴 자리(pos), 그다음 담은 순서. 산 물건은 맨 아래로 가고, 직접 옮겨둔 것(stay)만 그 자리에 둔다
 const sunk=i=>!!i.bought&&!i.bought.stay,last=a=>[...a].sort((x,y)=>sunk(x)-sunk(y)||(x.pos??1e15)-(y.pos??1e15)||(x.id<y.id?-1:1)),paid=a=>a.filter(i=>i.bought);
 function row(i){const n=i.ok.a+i.ok.b,u=link(i.url),no=i.no&&!n&&!i.bought,dead=no||i.hide;
- return`<li class="it ${dead?'':'s'+n} ${no?'no':''} ${i.bought?'b':''}" data-i="${E(i.id)}"><div class="ck">${[me,other()].map(p=>`<button data-do="ok" data-p="${p}" aria-pressed="${!!i.ok[p]}" aria-label="${E(nm(p))} 찬성" ${p===me&&!i.hide?'':'disabled'}><i>${CK}</i><span>${E(p===me?nm(p):S.names[p]||'상대')}</span></button>`).join('')}</div>${zoomable(i)}
+ return`<li class="it ${dead?'':'s'+n} ${no?'no':''} ${i.bought?'b':''}" data-i="${E(i.id)}"><div class="ck">${[me,other()].map(p=>`<button data-do="ok" data-p="${p}" aria-pressed="${!!i.ok[p]}" aria-label="${E(nm(p))} 찬성" ${p===me&&!i.hide?'':'disabled'}><i>${CK}</i><span>${E(p===me?nm(p):S.names[p]||'상대')}</span></button>`).join('')}</div>${zoomable(i)||`<label class="pf slot"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z"/></svg><input type="file" accept="image/jpeg,image/png,image/webp" class="rp" aria-label="${E(i.name)} 사진 넣기"></label>`}
 <div class="inf"><button class="open" data-do="open"><span><span class="nm">${E(i.name)}</span>${i.bought?GOT:''}</span><span class="pr">${i.price?W(cost(i))+'원':'금액 미정'}</span></button>${i.opt||i.qty>1||i.bought?`<div class="op">${E([what(i),i.bought?when(i):''].filter(Boolean).join(', '))}</div>`:''}
 <div class="act">${u?`<a href="${E(u)}" target="_blank" rel="noopener noreferrer">구매 링크</a>`:''}<button data-do="open">대화${i.msgs.length?' '+i.msgs.length:''}</button><button data-do="hide">${i.hide?'다시 보이기':'숨기기'}</button></div></div></li>`}
 
@@ -370,6 +371,8 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
  else if(t.id==='title'&&!PG[view]&&!buy)S.lists.find(l=>l.id===view).name=t.value;
  else if(t.id==='na'||t.id==='nb'){S.names[t.id==='na'?me:other()]=t.value.trim();save();return draw()}
  else return;save();if(d.b||d.e||d.c)draw()});
+// 목록의 사진 칸: 고르는 동안 화면이 다시 그려져도 받을 수 있게 칸에 직접 걸어둔다
+document.addEventListener('click',e=>{const t=e.target;if(!t.matches?.('.rp'))return;const k=t.closest('[data-i]').dataset.i;t.onchange=()=>acts.photo(k,t.files[0])});
 document.addEventListener('submit',e=>{e.preventDefault();
  if(e.target.id==='add'){const n=$('fn').value.trim();if(!n)return $('fn').focus();
   S.items.push({id:id(),list:view,cat:pick,name:n,url:$('fu').value.trim(),opt:$('fo').value.trim(),price:num($('fp').value),ok:{a:me==='a',b:me==='b'},no:false,hide:false,msgs:[]});
