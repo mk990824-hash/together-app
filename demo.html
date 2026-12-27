@@ -64,7 +64,7 @@ ul{list-style:none;margin:0;padding:0}
 .op{font-size:12.5px;color:var(--mid)}
 .act{display:flex;flex-wrap:wrap;gap:0 16px;font-size:12.5px;margin-bottom:-10px}
 .act a,.act button{color:var(--mid);min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
-.act a{color:var(--go);font-weight:700}
+.tk{position:relative}.tk em{position:absolute;left:calc(100% - 1px);top:4px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:#e5483d;color:#fff;font-style:normal;font-weight:700;font-size:10px;line-height:15px;text-align:center}.act a{color:var(--go);font-weight:700}
 .empty{padding:48px 0;text-align:center;color:var(--mid)}
 #hid{width:100%;text-align:start;color:var(--mid);border-top:1px solid var(--line);margin-top:8px}
 
@@ -174,7 +174,7 @@ const cp='https://www.coupang.com/',oh='https://ohou.se/',cm='https://www.29cm.c
 const it=(id,list,cat,name,opt,price,a,b,url,x={})=>({id,list,cat,name,opt,price,url,qty:1,ok:{a,b},no:false,hide:false,msgs:[],...x});
 const sample=()=>({v:4,names:{a:'',b:''},lists:[{id:'l1',name:'신혼집 채우기',bud:1200000,cats:[{id:'c1',name:'거실'},{id:'c2',name:'주방'},{id:'c3',name:'화장실'}],memo:{c1:'커튼 치수 재기, 러그 색 찾아보기'}},{id:'l2',name:'제주 여행',bud:300000,cats:[{id:'d1',name:'1일차'},{id:'d2',name:'2일차'}]}],items:[
 it('i01','l1','c1','로봇청소기','화이트, 물걸레 겸용',649000,true,true,cp,{msgs:[{by:'b',t:'물걸레 되는 걸로 하자'},{by:'a',t:'좋아 화이트로!'}]}),
-it('i02','l1','c1','2인용 소파','패브릭, 아이보리',420000,true,false,oh,{msgs:[{by:'b',t:'아이보리는 때 타지 않을까?'}]}),
+it('i02','l1','c1','2인용 소파','패브릭, 아이보리',420000,true,false,oh,{msgs:[{by:'b',t:'아이보리는 때 타지 않을까?',at:1798383335001}]}),
 it('i03','l1','c1','원목 스툴','높이 45cm',58000,false,true,cm),
 it('i04','l1','c2','에어프라이어','5.5L',129000,true,true,oh),
 it('i05','l1','c2','와인잔 세트','6개입',45000,false,false,cm,{no:true}),
@@ -269,10 +269,13 @@ const zoomable=(i,c)=>{const p=pic(i,c);return p&&`<button class="zb" data-do="z
 const GOT=`<span class="got">${CK}구매함</span>`,when=i=>{const d=new Date(i.bought.at);return`${d.getMonth()+1}월 ${d.getDate()}일 ${nm(i.bought.by)} 구매`};
 // 물건 순서: 손으로 옮긴 자리(pos), 그다음 담은 순서. 산 물건은 맨 아래로 가고, 직접 옮겨둔 것(stay)만 그 자리에 둔다
 const sunk=i=>!!i.bought&&!i.bought.stay,last=a=>[...a].sort((x,y)=>sunk(x)-sunk(y)||(x.pos??1e15)-(y.pos??1e15)||(x.id<y.id?-1:1)),paid=a=>a.filter(i=>i.bought);
+// 상대방이 새로 단 댓글 수. 어디까지 읽었는지는 사람마다 따로 적어둔다 (이 기능이 생기기 전 댓글은 읽은 것으로 본다)
+const NEW=1798383335000,unread=i=>{const t=Math.max(NEW,i.seen?.[me]||0);return i.msgs.filter(m=>m.by!==me&&m.at>t).length};
+const read=()=>{if(cur?.t!=='items'||!$('dlg').open||document.hidden)return;const i=obj();if(!i||!unread(i))return;i.seen={...i.seen,[me]:Math.max(...i.msgs.filter(m=>m.by!==me).map(m=>m.at||0))};save();if(!busy())draw()};
 function row(i){const n=i.ok.a+i.ok.b,u=link(i.url),no=i.no&&!n&&!i.bought,dead=no||i.hide;
  return`<li class="it ${dead?'':'s'+n} ${no?'no':''} ${i.bought?'b':''}" data-i="${E(i.id)}"><div class="ck">${[me,other()].map(p=>`<button data-do="ok" data-p="${p}" aria-pressed="${!!i.ok[p]}" aria-label="${E(nm(p))} 찬성" ${p===me&&!i.hide?'':'disabled'}><i>${CK}</i><span>${E(p===me?nm(p):S.names[p]||'상대')}</span></button>`).join('')}</div>${zoomable(i)||`<label class="pf slot"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z"/></svg><input type="file" accept="image/jpeg,image/png,image/webp" class="rp" aria-label="${E(i.name)} 사진 넣기"></label>`}
 <div class="inf"><button class="open" data-do="open"><span><span class="nm">${E(i.name)}</span>${i.bought?GOT:''}</span><span class="pr">${i.price?W(cost(i))+'원':'금액 미정'}</span></button>${i.opt||i.qty>1||i.bought?`<div class="op">${E([what(i),i.bought?when(i):''].filter(Boolean).join(', '))}</div>`:''}
-<div class="act">${u?`<a href="${E(u)}" target="_blank" rel="noopener noreferrer">구매 링크</a>`:''}<button data-do="open">대화${i.msgs.length?' '+i.msgs.length:''}</button><button data-do="hide">${i.hide?'다시 보이기':'숨기기'}</button></div></div></li>`}
+<div class="act">${u?`<a href="${E(u)}" target="_blank" rel="noopener noreferrer">구매 링크</a>`:''}<button data-do="open" class="tk">대화${i.msgs.length?' '+i.msgs.length:''}${unread(i)?`<em aria-label="안 읽은 댓글 ${unread(i)}개">${Math.min(99,unread(i))}</em>`:''}</button><button data-do="hide">${i.hide?'다시 보이기':'숨기기'}</button></div></div></li>`}
 
 function notes(){const g=S.lists.find(l=>l.id===view)?.bud||0;[live(L()),live(L()).filter(both)].forEach((a,n)=>{const e=$('n'+n),d=g-sum(a);e.textContent=!g?'':d<0?W(-d)+'원 초과':W(d)+'원 남음';e.classList.toggle('neg',g>0&&d<0)})}
 const groups=l=>{const a=[...l.cats];a.splice(l.np??a.length,0,{id:'',name:'분류 없음'});return a};
@@ -317,7 +320,7 @@ common(){return top_(`${+month().slice(5)}월 같이 내는 고정지출`)+M().c
 saves(o){return top_('적금')+fld(o,'name','이름','text','예: 결혼 적금')+`<div class="g2">${fld(o,'amt','매달 넣는 금액')}<label class="fl"><span>입금일</span><select id="g-day" data-g="day" data-n="1">${Array.from({length:31},(_,i)=>`<option value="${i+1}" ${o.day===i+1?'selected':''}>매달 ${i+1}일</option>`).join('')}</select></label>${fld(o,'start','시작한 달','month')}${fld(o,'end','끝나는 달 (선택)','month')}</div>${fld(o,'base','시작 전에 이미 있던 돈 (선택)')}<p class="note">매달 금액이 바뀌면 끝나는 달을 적고, 바뀐 금액으로 새로 추가해 주세요.</p>${DONE}<button class="txt neg" style="width:100%" data-do="del2">이 적금 삭제</button></div>`},
 stocks(o){return top_('주식·배당주')+fld(o,'name','종목 이름','text','예: 삼성전자')+`<div class="g2">${fld(o,'qty','가진 수량 (주)','dec')}${fld(o,'now','지금 1주 가격 (원)')}${fld(o,'avg','산 평균 가격 (원)')}${fld(o,'div','1주당 1년 배당금 (원)')}</div>${DONE}<button class="txt neg" style="width:100%" data-do="del2">이 종목 삭제</button></div>`},
 cats(o){return top_(cur.fresh?'새 분류':'분류 이름 수정').replace('data-do="close"',cur.fresh?'data-do="cancel"':'data-do="close"')+fld(o,'name','이름','text','예: 화장실, 거실, 1일차')+`<div class="duo">${cur.fresh?'':'<button class="del" data-do="del2">분류 삭제</button>'}${DONE}</div>${cur.fresh?'':`<p class="note" style="margin-bottom:0">삭제해도 안에 있던 물건은 '분류 없음'에 남아요.</p>`}</div>`}};
-const show=(t,i,x)=>{cur={t,id:i,...x};sheet();if(!$('dlg').open)$('dlg').showModal()};
+const show=(t,i,x)=>{cur={t,id:i,...x};sheet();const d=$('dlg');if(!d.open)d.showModal();if(t==='items'&&unread(obj())){d.scrollTop=d.scrollHeight;read()}};
 
 const PG={assets:['모은 돈',assets,0],plan:['매달 쓰는 돈',plan,3]};
 function draw(){for(const[i,p]of[['na',me],['nb',other()]])if(document.activeElement!==$(i))$(i).value=S.names[p];if(view==='budget')view='plan';if(!PG[view]&&!S.lists.some(l=>l.id===view))view=S.lists[0]?.id||'assets';const bud=!!PG[view];if(bud)buy=false;$('back').hidden=!buy;$('menu').style.display=buy?'none':'';
@@ -383,7 +386,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!
 $('dlg').addEventListener('close',()=>{const t=cur?.t,x=!['plan','common'].includes(t)&&obj();if(x&&!x.name&&!x.amt&&!x.base&&!x.qty&&['cats','saves','stocks'].includes(t)){if(t==='cats'){const l=S.lists.find(l=>l.id===view);l.cats=l.cats.filter(c=>c.id!==x.id)}else S[t]=S[t].filter(y=>y!==x);save();draw()}});
 const hov=e=>{const b=e.target.closest?.('[data-bar]');if(b&&+b.dataset.bar!==bar){bar=+b.dataset.bar;const c=hist()[bar];document.querySelectorAll('[data-bar]').forEach((x,i)=>x.classList.toggle('on',i===bar));$('bv').innerHTML=`${label(c.l)}${bar===11?' 오늘':' 말'}까지 <b>${W(c.v)}원</b>`}};
 for(const x of['click','pointerover','focusin'])$('view').addEventListener(x,hov);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else{now=new Date();if(on&&!$('dlg').open&&!busy())draw()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else{now=new Date();if(on&&!$('dlg').open&&!busy())draw();read()}});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(t.classList.contains('won')&&t.selectionStart===t.value.length)t.value=num(t.value)?W(num(t.value)):'';
@@ -475,7 +478,7 @@ const busy=()=>drag||dg||sw?.on||document.activeElement?.matches('#bud,.memo');
 function fresh(){if(!on)return;if(busy()){todo=true;if(!drag&&!dg&&!sw&&!PG[view]&&!buy&&$('n0'))notes();return}todo=false;draw();const d=$('dlg');if(!d.open)return;
  if(!['plan','common'].includes(cur.t)&&!obj()){d.close();toast('상대방이 지웠어요');return}
  const f=d.contains(document.activeElement)&&document.activeElement.matches('input,select');
- if(cur.t==='items'){d.querySelector('.ms').innerHTML=talk(obj());if(f)return;const t=$('sayt').value,y=d.scrollTop;sheet();$('sayt').value=t;d.scrollTop=y}
+ if(cur.t==='items'){read();d.querySelector('.ms').innerHTML=talk(obj());if(f)return;const t=$('sayt').value,y=d.scrollTop;sheet();$('sayt').value=t;d.scrollTop=y}
  else if(!f){const y=d.scrollTop;sheet();d.scrollTop=y}}
 for(const x of['focusin','focusout'])document.addEventListener(x,e=>{if(e.target.matches?.('.memo'))requestAnimationFrame(()=>grow(e.target))});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(todo&&!busy())fresh()}));
