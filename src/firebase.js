@@ -1,7 +1,7 @@
 // Firebase 연결. 앱 화면(index.html)은 여기서 내보내는 함수만 쓴다.
 import {initializeApp} from 'firebase/app';
 import {initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,signInWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut,connectAuthEmulator} from 'firebase/auth';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,deleteField,arrayUnion,terminate,clearIndexedDbPersistence,connectFirestoreEmulator} from 'firebase/firestore';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,onSnapshot,setDoc,updateDoc,deleteDoc,getDoc,Bytes,deleteField,arrayUnion,terminate,clearIndexedDbPersistence,connectFirestoreEmulator} from 'firebase/firestore';
 
 const app=initializeApp({apiKey:'AIzaSyBajppXQzxaGgq6Dot3kHOAl_3xKcVr4qs',authDomain:'master-4928b.firebaseapp.com',projectId:'master-4928b',storageBucket:'master-4928b.firebasestorage.app',messagingSenderId:'1032182509998',appId:'1:1032182509998:web:0a43b850c01834e39e183f'});
 const auth=initializeAuth(app,{persistence:[indexedDBLocalPersistence,browserLocalPersistence]});
@@ -41,3 +41,11 @@ export function listen({flush,data,ready,fail}){const got=new Set(),offs=COLL.ma
   const m={};s.forEach(d=>m[d.id]=d.data());base[c]=copy(m);data(c,m,s.metadata);
   if(!got.has(c)){got.add(c);if(got.size===COLL.length)ready()}},fail));
  return()=>{offs.forEach(f=>f());base={}}}
+
+// 원본 사진: 문서 하나에 1MB까지만 들어가서 잘게 나눠 두고, 사진을 눌렀을 때만 받아온다
+const PART=700*1024,part=(id,k)=>doc(db,'photos',id+'_'+k);
+export async function putPhoto(id,file){const b=new Uint8Array(await file.arrayBuffer()),n=Math.ceil(b.length/PART);
+ for(let k=0;k<n;k++)await setDoc(part(id,k),{d:Bytes.fromUint8Array(b.subarray(k*PART,(k+1)*PART))});
+ return{id,n,type:file.type}}
+export async function getPhoto(f){const a=await Promise.all(Array.from({length:f.n},(_,k)=>getDoc(part(f.id,k))));if(a.some(x=>!x.exists()))throw Error('missing');return new Blob(a.map(x=>x.data().d.toUint8Array()),{type:f.type})}
+export const dropPhoto=f=>Promise.all(Array.from({length:f.n},(_,k)=>deleteDoc(part(f.id,k)))).catch(()=>{});

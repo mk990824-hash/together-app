@@ -21,6 +21,7 @@ const A=['lists','items','saves','stocks'],empty={v:4,names:{a:'',b:''},lists:[{
 const split=s=>({...Object.fromEntries(A.map(k=>[k,Object.fromEntries(s[k].map(({id,...x})=>[id,x]))])),budget:s.budget,meta:{main:{names:s.names}}});
 let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
 if(!(s?.v>=4)||s.demo||!s.items.length)s=sample(); // 예시만 있거나 비어 있으면 새 예시로
-return{canon,ROLE:{me:'a'},sample:()=>split(sample()),empty:()=>split(empty),onUser:f=>setTimeout(()=>f({uid:'me'})),
+const PH=new Map();
+return{canon,putPhoto:async(id,f)=>{PH.set(id,f);return{id,n:1,type:f.type}},getPhoto:async f=>{if(!PH.has(f.id))throw Error('missing');return PH.get(f.id)},dropPhoto:f=>PH.delete(f.id),ROLE:{me:'a'},sample:()=>split(sample()),empty:()=>split(empty),onUser:f=>setTimeout(()=>f({uid:'me'})),
 push(d){const o={v:4,names:d.meta?.main?.names||{a:'',b:''},budget:d.budget};for(const k of A)o[k]=Object.entries(d[k]).map(([id,x])=>({id,...x}));try{localStorage.setItem(KEY,JSON.stringify(o))}catch{}return new Set()},
 listen(h){const d=split(s);for(const k in d)h.data(k,d[k],{});h.ready();return()=>{}}}})();

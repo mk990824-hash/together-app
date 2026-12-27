@@ -121,6 +121,10 @@ ul{overflow-x:clip}[data-i]{position:relative;touch-action:pan-y;transition:tran
 .th{width:42px;height:42px;border-radius:10px;object-fit:cover;flex:none;background:#fff;display:block;-webkit-user-drag:none;pointer-events:none}.it.no .th{opacity:.45}
 .st2 li:has(.th){padding-inline-start:0}
 .ph2{display:flex;align-items:center;gap:14px;padding:4px 0 12px}.ph2 img{width:112px;height:112px;border-radius:16px;object-fit:cover;background:#fff;flex:none}.ph2 div{display:grid;gap:0;justify-items:start}.ph2 button{font-size:14px;font-weight:700;color:var(--go)}.ph2 .neg{color:var(--bad)}
+.zb{flex:none!important;min-height:0;align-self:flex-start;border-radius:10px}.ph2 .zb{border-radius:16px}
+#pv{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;background:#000;overflow:hidden}#pv .pz{width:100%;height:100%;overflow:auto;touch-action:pan-x pan-y;display:grid;scrollbar-width:none}
+#pv img{display:block;margin:auto;object-fit:contain;-webkit-user-drag:none}#pv .ic{position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;background:#0009;color:#fff;border-radius:50%}
+#pv p{position:absolute;left:16px;right:16px;bottom:max(18px,env(safe-area-inset-bottom));margin:0;text-align:center;font-size:13px;color:#fff;text-shadow:0 0 6px #000,0 0 3px #000;pointer-events:none}
 .got{display:inline-flex;align-items:center;gap:3px;background:var(--go);color:var(--ongo);font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px 1px 5px;margin-inline-start:7px;vertical-align:1px;white-space:nowrap}.got svg{width:13px;height:13px;stroke-width:3}
 .it.b .nm{color:var(--mid)}.it.b .pr{color:var(--mid)}
 #cats{padding:4px 0 0 4px}
@@ -156,6 +160,7 @@ dialog{margin:auto auto 0;border-radius:24px 24px 0 0;max-width:100%}}
 <p><input id="fu" placeholder="링크" aria-label="구매 링크" inputmode="url" autocapitalize="off" autocomplete="off"><input id="fo" placeholder="옵션" aria-label="옵션" autocomplete="off"><input id="fp" class="won" placeholder="금액" aria-label="금액" inputmode="numeric" autocomplete="off"><button class="send" aria-label="목록에 추가"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></p></div></form>
 </main>
 <dialog id="dlg" aria-label="물건 자세히"></dialog>
+<dialog id="pv" aria-label="사진 크게 보기"><div class="pz"><img alt=""></div><button class="ic" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button><p></p></dialog>
 <div id="toast" role="status" hidden></div>
 <script type="module">
 // 예시안: Firebase 대신 이 폰에만 저장하는 연습용. 상대방 폰과는 이어지지 않는다
@@ -181,7 +186,8 @@ const A=['lists','items','saves','stocks'],empty={v:4,names:{a:'',b:''},lists:[{
 const split=s=>({...Object.fromEntries(A.map(k=>[k,Object.fromEntries(s[k].map(({id,...x})=>[id,x]))])),budget:s.budget,meta:{main:{names:s.names}}});
 let s;try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
 if(!(s?.v>=4)||s.demo||!s.items.length)s=sample(); // 예시만 있거나 비어 있으면 새 예시로
-return{canon,ROLE:{me:'a'},sample:()=>split(sample()),empty:()=>split(empty),onUser:f=>setTimeout(()=>f({uid:'me'})),
+const PH=new Map();
+return{canon,putPhoto:async(id,f)=>{PH.set(id,f);return{id,n:1,type:f.type}},getPhoto:async f=>{if(!PH.has(f.id))throw Error('missing');return PH.get(f.id)},dropPhoto:f=>PH.delete(f.id),ROLE:{me:'a'},sample:()=>split(sample()),empty:()=>split(empty),onUser:f=>setTimeout(()=>f({uid:'me'})),
 push(d){const o={v:4,names:d.meta?.main?.names||{a:'',b:''},budget:d.budget};for(const k of A)o[k]=Object.entries(d[k]).map(([id,x])=>({id,...x}));try{localStorage.setItem(KEY,JSON.stringify(o))}catch{}return new Set()},
 listen(h){const d=split(s);for(const k in d)h.data(k,d[k],{});h.ready();return()=>{}}}})();
 
@@ -236,7 +242,8 @@ const saved=p=>add(own(S.saves,p),x=>total(x)),worth=x=>Math.round((x.qty||0)*(x
 const calc=p=>{const b=B(p),etc=add(b.etc,e=>e.v),sv=add(own(S.saves,p).filter(x=>active(x,month())),x=>x.amt);const cm=add(M().common,e=>e[p]),fx=add(b.fixed||[],e=>e.v);return{pay:b.pay,save:sv,common:cm,fixed:fx,etc,rest:b.pay-sv-cm-fx-etc}};
 
 function toast(t,undo){const was=undo&&docs(JSON.parse(undo.s)),is=undo&&clone(docs(S));clearTimeout(tt);const o=TO;// 아래 입력칸이나 열린 창을 가리지 않게 그 바로 위에 띄운다
- setTimeout(()=>{const d=$('dlg'),t=d.open?d:$('add').hidden?null:$('add').firstElementChild;(d.open?d:document.body).append(o);o.style.setProperty('--tb',(t?Math.min(innerHeight-60,innerHeight-t.getBoundingClientRect().top+10):28)+'px')});o.innerHTML=`<span>${E(t)}</span>`+(undo?'<button>되돌리기</button>':'');o.hidden=false;
+ setTimeout(()=>{const d=$('dlg'),t=d.open?d:$('add').hidden?null:$('add').firstElementChild;(d.open?d:document.body).append(o);o.style.setProperty('--tb',(t?Math.min(innerHeight-60,innerHeight-t.getBoundingClientRect().top+10):28)+'px')});if(undo){const g=Object.entries(was.items).filter(([k,x])=>x.full&&!is.items[k]?.full).map(([,x])=>x.full);if(g.length)sweep(g)}
+ o.innerHTML=`<span>${E(t)}</span>`+(undo?'<button>되돌리기</button>':'');o.hidden=false;
  if(undo)o.querySelector('button').onclick=()=>{const c=clone(docs(S));for(const k in was)if(c[k])for(const i of new Set([...Object.keys(was[k]),...Object.keys(is[k]||{})]))if(FB.canon(was[k][i])!==FB.canon(is[k]?.[i])){if(was[k][i])c[k][i]=was[k][i];else delete c[k][i]}for(const k in c)take(k,c[k]);view=undo.view;o.hidden=true;save();draw();if($('dlg').open)sheet()};tt=setTimeout(()=>o.hidden=true,undo?6000:2200)}
 const take=(k,m)=>{if(k==='meta')S.names={a:'',b:'',...m.main?.names};else if(k==='budget')S.budget=clone(m);else S[k]=Object.keys(m).sort().map(i=>({...clone(m[i]),id:i}))};
 const keep=()=>({s:JSON.stringify(S),view});
@@ -246,7 +253,7 @@ const SHOPS=[['coupang.com','쿠팡'],['coupa.ng','쿠팡'],['ohou.se','오늘�
 const auto=i=>{const u=link(i.url);if(!u)return'';const h=new URL(u).hostname.replace(/^(www|m)\./,'');return SHOPS.find(([d])=>h===d||h.endsWith('.'+d))?.[1]||h};
 const store=i=>(i.shop||'').trim()||auto(i)||'구매처 없음';
 function final(){const a=live(L()),had=paid(a),ok=a.filter(i=>both(i)&&!i.bought),one=a.length-ok.length-had.length,T=sum(ok),H=sum(had),g=S.lists.find(l=>l.id===view).bud||0,m=new Map();for(const i of ok){const k=store(i);m.set(k,[...m.get(k)||[],i])}
- const li=i=>{const u=link(i.url);return`<li data-i="${E(i.id)}">${pic(i)}<button data-do="open"><span>${E(i.name)}</span>${i.bought?GOT:''}<small>${E([what(i),i.bought?when(i):''].filter(Boolean).join(', '))}</small></button><span class="r"><b>${i.price?W(cost(i))+'원':'금액 미정'}</b>${u&&!i.bought?`<a href="${E(u)}" target="_blank" rel="noopener noreferrer">사러 가기</a>`:''}</span></li>`};
+ const li=i=>{const u=link(i.url);return`<li data-i="${E(i.id)}">${zoomable(i)}<button data-do="open"><span>${E(i.name)}</span>${i.bought?GOT:''}<small>${E([what(i),i.bought?when(i):''].filter(Boolean).join(', '))}</small></button><span class="r"><b>${i.price?W(cost(i))+'원':'금액 미정'}</b>${u&&!i.bought?`<a href="${E(u)}" target="_blank" rel="noopener noreferrer">사러 가기</a>`:''}</span></li>`};
  const sec=(k,l,v)=>{const o=opened.has(k);return`<section><div class="gh"><button data-do="shopfold" data-x="${E(k)}" aria-expanded="${o}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>${E(l)}<small>${v.length}개</small></button><b>${W(sum(v))}원</b></div>${o?`<ul>${v.map(li).join('')}</ul>`:''}</section>`};
  return`<section class="card hero"><span>앞으로 살 것 ${ok.length}개</span><b>${W(T)}원</b>${had.length?`<span style="display:block">이미 산 것까지 합치면 ${W(T+H)}원</span>`:''}${g?`<span class="${T+H>g?'neg':''}">예산 ${W(g)}원에서 ${T+H>g?W(T+H-g)+'원 초과':W(g-T-H)+'원 남음'}</span>`:''}</section>
 ${ok.length?`<div class="card st2">${[...m].sort((x,y)=>sum(y[1])-sum(x[1])).map(([k,v])=>sec(k,k,v)).join('')}</div>`:`<p class="empty">${had.length?'찬성한 물건을 모두 샀어요.':'아직 둘 다 찬성한 물건이 없어요.'}</p>`}
@@ -254,10 +261,11 @@ ${had.length?`<div class="card st2">${sec('\n','이미 산 것',had)}</div>`:''}
 ${ok.length?'<p class="note">샀으면 물건을 오른쪽으로 밀어주세요. 왼쪽으로 밀면 취소돼요.</p>':''}${one?`<p class="note">아직 둘 다 찬성하지 않은 ${one}개는 빠져 있어요.</p>`:''}`}
 
 const pic=(i,c='th')=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(i.pic||'')?`<img class="${c}" src="${i.pic}" alt="${c==='th'?'':E(i.name)+' 사진'}" draggable="false" decoding="sync">`:'';
+const zoomable=(i,c)=>{const p=pic(i,c);return p&&`<button class="zb" data-do="zoom" aria-label="${E(i.name)} 사진 크게 보기">${p}</button>`};
 const GOT=`<span class="got">${CK}구매함</span>`,when=i=>{const d=new Date(i.bought.at);return`${d.getMonth()+1}월 ${d.getDate()}일 ${nm(i.bought.by)} 구매`};
 const last=a=>[...a].sort((x,y)=>!!x.bought-!!y.bought),paid=a=>a.filter(i=>i.bought);
 function row(i){const n=i.ok.a+i.ok.b,u=link(i.url),no=i.no&&!n&&!i.bought,dead=no||i.hide;
- return`<li class="it ${dead?'':'s'+n} ${no?'no':''} ${i.bought?'b':''}" data-i="${E(i.id)}"><div class="ck">${[me,other()].map(p=>`<button data-do="ok" data-p="${p}" aria-pressed="${!!i.ok[p]}" aria-label="${E(nm(p))} 찬성" ${p===me&&!i.hide?'':'disabled'}><i>${CK}</i><span>${E(p===me?nm(p):S.names[p]||'상대')}</span></button>`).join('')}</div>${pic(i)}
+ return`<li class="it ${dead?'':'s'+n} ${no?'no':''} ${i.bought?'b':''}" data-i="${E(i.id)}"><div class="ck">${[me,other()].map(p=>`<button data-do="ok" data-p="${p}" aria-pressed="${!!i.ok[p]}" aria-label="${E(nm(p))} 찬성" ${p===me&&!i.hide?'':'disabled'}><i>${CK}</i><span>${E(p===me?nm(p):S.names[p]||'상대')}</span></button>`).join('')}</div>${zoomable(i)}
 <div class="inf"><button class="open" data-do="open"><span><span class="nm">${E(i.name)}</span>${i.bought?GOT:''}</span><span class="pr">${i.price?W(cost(i))+'원':'금액 미정'}</span></button>${i.opt||i.qty>1||i.bought?`<div class="op">${E([what(i),i.bought?when(i):''].filter(Boolean).join(', '))}</div>`:''}
 <div class="act">${u?`<a href="${E(u)}" target="_blank" rel="noopener noreferrer">구매 링크</a>`:''}<button data-do="open">대화${i.msgs.length?' '+i.msgs.length:''}</button><button data-do="hide">${i.hide?'다시 보이기':'숨기기'}</button></div></div></li>`}
 
@@ -320,7 +328,7 @@ const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
 const talk=i=>i.msgs.map(m=>`<p class="${m.by===me?'me':''}">${m.by===me?'':`<small>${E(nm(m.by))}</small>`}${E(m.t)}</p>`).join('');
 function sheet(){const i=obj();if(!['plan','common'].includes(cur?.t)&&!i)return $('dlg').close();if(SH[cur.t]){$('dlg').innerHTML=SH[cur.t](i);return}const cs=chipset(S.lists.find(l=>l.id===i.list)?.cats.some(c=>c.id===i.cat)?i.cat:'','setcat');
  $('dlg').innerHTML=`<div class="sh"><header><span>물건 자세히</span><button class="ic" data-do="close" aria-label="닫기">${X}</button></header>
-<div class="ph2">${pic(i,'big')}<div><button data-do="photo">${i.pic?'사진 바꾸기':'사진 넣기'}</button>${i.pic?'<button class="neg" data-do="nophoto">사진 지우기</button>':''}</div></div>
+<div class="ph2">${zoomable(i,'big')}<div><button data-do="photo">${i.pic?'사진 바꾸기':'사진 넣기'}</button>${i.pic?'<button class="neg" data-do="nophoto">사진 지우기</button>':''}</div></div>
 ${[['name','이름',i.name],['url','링크',i.url],['opt','옵션',i.opt],['price','1개 금액',i.price?W(i.price):''],['qty','수량',i.qty||1],['shop','구매처',i.shop||'']].map(([k,l,v])=>`<label class="f"><span>${l}</span><input id="d-${k}" data-d="${k}" ${k==='price'?'class="won" inputmode="numeric"':k==='qty'?'inputmode="numeric"':''} value="${E(v)}" placeholder="${k==='shop'?E(auto(i)||'예: 쿠팡'):l+' 입력'}"></label>`).join('')}
 ${cs?`<div class="f"><span>분류</span><div class="chips">${cs}</div></div>`:''}<div class="bt"><button data-do="buy" style="grid-column:1/-1">${i.bought?'구매 취소':'구매했어요'}</button><button data-do="hide">${i.hide?'다시 보이기':'숨기기'}</button><button class="neg" data-do="del">삭제</button></div>
 <div class="ms">${talk(i)}</div>
@@ -328,10 +336,28 @@ ${cs?`<div class="f"><span>분류</span><div class="chips">${cs}</div></div>`:''
 
 const setBuy=(i,v)=>{if(!i||!!i.bought===v)return;const u=keep();if(v)i.bought={by:me,at:Date.now()};else delete i.bought;toast(v?'구매함으로 표시했어요':'구매를 취소했어요',u)};
 // 고른 사진을 작게 줄여(긴 쪽 300px) 물건에 붙인다
+const blobs=new Map();
+// 더는 아무 물건도 쓰지 않는 원본을 지운다. 되돌리기를 누를 시간은 남겨둔다
+const sweep=a=>setTimeout(()=>{for(const f of a)if(on&&!S.items.some(i=>i.full?.id===f.id)){blobs.delete(f.id);FB.dropPhoto(f)}},9000);
 let pf;const shrink=async f=>{const u=URL.createObjectURL(f);try{const m=new Image();m.src=u;await m.decode();const k=Math.min(1,300/Math.max(m.naturalWidth,m.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(m.naturalWidth*k));c.height=Math.max(1,Math.round(m.naturalHeight*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(m,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}finally{URL.revokeObjectURL(u)}};
+// 사진 크게 보기: 두 손가락으로 벌리거나 두 번 톡톡 누르면 더 커진다
+const PV=$('pv'),pz=PV.querySelector('.pz'),pi=PV.querySelector('img'),pt_=PV.querySelector('p');let zk=1,look=0,url='';
+const fit=(k,x=innerWidth/2,y=innerHeight/2)=>{const o=zk,l=pz.scrollLeft+x,t=pz.scrollTop+y;zk=Math.min(6,Math.max(1,k));pi.style.width=zk*100+'%';pi.style.height=zk*100+'%';pi.style.maxWidth='none';pz.scrollLeft=l*zk/o-x;pz.scrollTop=t*zk/o-y};
+async function look_(i){const n=++look;pi.src=i.pic;pi.alt=i.name+' 사진';fit(1);pt_.textContent=i.full?'원본 불러오는 중':'작은 화질만 있는 사진이에요. 사진을 다시 넣으면 원본으로 보여요';if(!PV.open)PV.showModal();if(!i.full)return;
+ try{const b=blobs.get(i.full.id)||await FB.getPhoto(i.full);blobs.set(i.full.id,b);if(n!==look)return;const u=URL.createObjectURL(b);await new Promise((y,x)=>{const m=new Image();m.onload=y;m.onerror=x;m.src=u});if(n!==look)return URL.revokeObjectURL(u);if(url)URL.revokeObjectURL(url);url=u;pi.src=u;pt_.textContent=''}
+ catch{if(n===look)pt_.textContent=navigator.onLine?'원본을 불러오지 못했어요':'인터넷에 연결되면 원본으로 보여요'}}
+PV.addEventListener('close',()=>{look++;pi.removeAttribute('src');if(url){URL.revokeObjectURL(url);url=''}});
+PV.querySelector('.ic').onclick=()=>PV.close();
+let g0=0,k0_=1,lt=0;const gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+pz.addEventListener('touchstart',e=>{if(e.touches.length===2){g0=gap(e.touches);k0_=zk;lt=0}},{passive:true});
+pz.addEventListener('touchmove',e=>{if(e.touches.length===2&&g0){e.preventDefault();const t=e.touches;fit(k0_*gap(t)/g0,(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2)}},{passive:false});
+pz.addEventListener('touchend',e=>{if(e.touches.length<2)g0=0});
+pz.addEventListener('click',e=>{const n=Date.now();if(n-lt<320){fit(zk>1?1:2.5,e.clientX,e.clientY);lt=0}else lt=n});
 const acts={
- photo(i){const k=i.id;pf=document.createElement('input');pf.type='file';pf.accept='image/*';pf.onchange=async()=>{const f=pf.files[0];if(!f)return;try{const d=await shrink(f),t=S.items.find(x=>x.id===k);if(!t)return;t.pic=d;save();draw();if($('dlg').open&&cur.id===k)sheet();toast('사진을 넣었어요')}catch{toast('이 사진은 열 수 없어요. 캡처한 사진으로 해보세요')}};pf.click()},
- nophoto(i){const u=keep();delete i.pic;toast('사진을 지웠어요',u)},
+ zoom(i){look_(i)},
+ photo(i){const k=i.id;pf=document.createElement('input');pf.type='file';pf.accept='image/jpeg,image/png,image/webp';pf.onchange=async()=>{const f=pf.files[0];if(!f)return;try{const d=await shrink(f),t=S.items.find(x=>x.id===k);if(!t)return;const old=t.full;t.pic=d;delete t.full;save();draw();if($('dlg').open&&cur.id===k)sheet();if(old)sweep([old]);if(f.size>15*1024*1024)return toast('사진이 15MB보다 커서 작은 화질로 넣었어요');toast('사진을 올리는 중이에요');
+  try{const full=await FB.putPhoto(id(),f),z=S.items.find(x=>x.id===k);if(!z||z.pic!==d)return FB.dropPhoto(full);blobs.set(full.id,f);z.full=full;save();toast('원본 화질로 넣었어요')}catch{toast('원본을 올리지 못했어요. 사진을 다시 넣어주세요')}}catch{toast('이 사진은 열 수 없어요. 캡처한 사진으로 해보세요')}};pf.click()},
+ nophoto(i){const u=keep();delete i.pic;delete i.full;toast('사진을 지웠어요',u)},
  buy(i){setBuy(i,!i.bought)},
  ok(i){i.ok[me]=!i.ok[me];i.no=!i.ok.a&&!i.ok.b;if(both(i))toast('둘 다 골랐어요');else if(i.no)toast('총 금액에서 뺐어요')},
  hide(i){i.hide=!i.hide;if(i.hide)toast('숨기고 총 금액에서 뺐어요')},
