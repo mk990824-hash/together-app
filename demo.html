@@ -126,9 +126,8 @@ dialog::backdrop{background:#0007}
 .ms{display:flex;flex-direction:column;gap:6px;margin:10px 0}.ms p{margin:0;max-width:82%;align-self:flex-start}.ms .me{align-self:flex-end;background:var(--up);border-radius:18px;padding:8px 14px}
 .ms small{display:block;color:var(--mid);font-size:12px}
 #say{display:flex;gap:6px;border:1px solid var(--line);border-radius:26px;padding:4px 4px 4px 14px}
-#toast{pointer-events:none;position:fixed;bottom:150px;left:50%;transform:translateX(-50%);background:#2a2c2f;color:var(--ink);font-size:13px;border-radius:20px;padding:0 14px;min-height:38px;display:flex;align-items:center;gap:6px;box-shadow:0 6px 24px #0008;white-space:nowrap;z-index:9}
-body:has(#add[hidden]) #toast{bottom:28px}
-#toast button{pointer-events:auto;padding:0 6px;font-weight:700;color:var(--go)}
+#toast{pointer-events:none;position:fixed;bottom:var(--tb,150px);left:50%;transform:translateX(-50%);background:var(--go);color:var(--ongo);font-size:14px;font-weight:700;border-radius:22px;padding:0 16px;min-height:42px;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:6px;box-shadow:0 6px 24px #0008;white-space:nowrap;z-index:9}
+#toast button{pointer-events:auto;padding:0 2px 0 10px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
 
 @media(max-width:820px){
 #menu{display:grid}
@@ -229,7 +228,8 @@ const add=(a,f)=>a.reduce((t,x)=>t+f(x),0),own=(a,p)=>a.filter(x=>x.who===p);
 const saved=p=>add(own(S.saves,p),x=>total(x)),worth=x=>Math.round((x.qty||0)*(x.now||0));
 const calc=p=>{const b=B(p),etc=add(b.etc,e=>e.v),sv=add(own(S.saves,p).filter(x=>active(x,month())),x=>x.amt);const cm=add(M().common,e=>e[p]),fx=add(b.fixed||[],e=>e.v);return{pay:b.pay,save:sv,common:cm,fixed:fx,etc,rest:b.pay-sv-cm-fx-etc}};
 
-function toast(t,undo){const was=undo&&docs(JSON.parse(undo.s)),is=undo&&clone(docs(S));clearTimeout(tt);const o=TO;setTimeout(()=>($('dlg').open?$('dlg'):document.body).append(o));o.innerHTML=`<span>${E(t)}</span>`+(undo?'<button>되돌리기</button>':'');o.hidden=false;
+function toast(t,undo){const was=undo&&docs(JSON.parse(undo.s)),is=undo&&clone(docs(S));clearTimeout(tt);const o=TO;// 아래 입력칸이나 열린 창을 가리지 않게 그 바로 위에 띄운다
+ setTimeout(()=>{const d=$('dlg'),t=d.open?d:$('add').hidden?null:$('add').firstElementChild;(d.open?d:document.body).append(o);o.style.setProperty('--tb',(t?Math.min(innerHeight-60,innerHeight-t.getBoundingClientRect().top+10):28)+'px')});o.innerHTML=`<span>${E(t)}</span>`+(undo?'<button>되돌리기</button>':'');o.hidden=false;
  if(undo)o.querySelector('button').onclick=()=>{const c=clone(docs(S));for(const k in was)if(c[k])for(const i of new Set([...Object.keys(was[k]),...Object.keys(is[k]||{})]))if(FB.canon(was[k][i])!==FB.canon(is[k]?.[i])){if(was[k][i])c[k][i]=was[k][i];else delete c[k][i]}for(const k in c)take(k,c[k]);view=undo.view;o.hidden=true;save();draw();if($('dlg').open)sheet()};tt=setTimeout(()=>o.hidden=true,undo?6000:2200)}
 const take=(k,m)=>{if(k==='meta')S.names={a:'',b:'',...m.main?.names};else if(k==='budget')S.budget=clone(m);else S[k]=Object.keys(m).sort().map(i=>({...clone(m[i]),id:i}))};
 const keep=()=>({s:JSON.stringify(S),view});
