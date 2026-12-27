@@ -4,6 +4,7 @@ r('import * as FB from "./vendor/firebase.js";',R('src/demo.js','utf8'));
 s=s.replace(/<meta name="robots"[\s\S]*?icons\/192\.png">\n/,`<meta name="claude:search" content="A Korean practice version of a planner for two people sharing money and purchases, laid out like a chat app on black with blue accents. Shopping lists with movable, foldable categories, two check marks per item, a budget, comments and a final check that totals agreed items by store; a savings page whose monthly deposits add up by themselves; and a monthly plan. Also called a couple budget app or 가계부.">\n`);
 r(',viewport-fit=cover','');
 r('<button id="exp">파일로 저장</button><button id="out">로그아웃</button>','<button id="exp">예시 다시 채우기</button><button id="out">비우기</button>');
+const v=s.indexOf('// 앱을 다시 볼 때'),q=s.indexOf("if('serviceWorker'in",v);s=s.slice(0,v)+s.slice(q);
 const i=s.indexOf("$('out').onclick="),j=s.indexOf("$('login').onsubmit",i);
 s=s.slice(0,i)+`const swap=(d,t)=>{const u=keep();for(const k in d)take(k,d[k]);view=S.lists[0].id;document.body.classList.remove('side');save();toast(t,u);draw()};
 $('exp').onclick=()=>swap(FB.sample(),'예시를 채웠어요');$('out').onclick=()=>swap(FB.empty(),'비웠어요');

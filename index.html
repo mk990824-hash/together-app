@@ -117,11 +117,14 @@ ul{overflow-x:clip}[data-i]{position:relative;touch-action:pan-y;transition:tran
 [data-i].can::before,[data-i].can::after{position:absolute;top:0;bottom:0;width:var(--w);display:grid;place-items:center;overflow:hidden;white-space:nowrap;font-size:13px;font-weight:700}
 [data-i].can::before{content:"구매함";right:100%;background:var(--up);color:var(--mid)}[data-i].can::after{content:"구매 취소";left:100%;background:var(--up);color:var(--mid)}
 [data-i].hit::before{background:var(--go);color:var(--ongo)}[data-i].hit::after{background:#5b5f65;color:#fff}
+.sorting{overflow-anchor:none}.sorting .src{position:absolute;height:0;overflow:hidden;visibility:hidden}.sorting ul{min-height:14px}
+.hole{list-style:none;border-radius:14px;background:var(--gobg);box-shadow:inset 0 0 0 1.5px var(--go)}
+.ghost{position:fixed!important;z-index:9;margin:0;list-style:none;pointer-events:none;background:var(--up);border-radius:14px;border-color:transparent!important;box-shadow:0 10px 34px #000c;opacity:.96;transition:none!important;padding-inline:8px}
 .it{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.mvl button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:50px;border-top:1px solid var(--line);text-align:start;font-size:15px}.mvl svg{width:18px;color:var(--go)}.mvl [aria-pressed=true]{font-weight:700;color:var(--go)}
 .th{width:42px;height:42px;border-radius:10px;object-fit:cover;flex:none;background:#fff;display:block;-webkit-user-drag:none;pointer-events:none}.it.no .th{opacity:.45}
 .st2 li:has(.th){padding-inline-start:0}
-.ph2{display:flex;align-items:center;gap:14px;padding:4px 0 12px}.ph2 img{width:112px;height:112px;border-radius:16px;object-fit:cover;background:#fff;flex:none}.ph2 div{display:grid;gap:0;justify-items:start}.ph2 button{font-size:14px;font-weight:700;color:var(--go)}.ph2 .neg{color:var(--bad)}
+.ph2{display:flex;align-items:center;gap:14px;padding:4px 0 12px}.ph2 img{width:112px;height:112px;border-radius:16px;object-fit:cover;background:#fff;flex:none}.ph2 div{display:grid;gap:0;justify-items:start}.pf{position:relative;display:flex;align-items:center;min-height:44px;overflow:hidden}.pf input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0;cursor:pointer}.pf:focus-within{outline:2px solid var(--go);border-radius:8px}
+.ph2 button,.pf{font-size:14px;font-weight:700;color:var(--go)}.ph2 .neg{color:var(--bad)}
 .zb{flex:none!important;min-height:0;align-self:flex-start;border-radius:10px}.ph2 .zb{border-radius:16px}
 #pv{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;background:#000;overflow:hidden}#pv .pz{width:100%;height:100%;overflow:auto;touch-action:pan-x pan-y;display:grid;scrollbar-width:none}
 #pv img{display:block;margin:auto;object-fit:contain;-webkit-user-drag:none}#pv .ic{position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;background:#0009;color:#fff;border-radius:50%}
@@ -237,7 +240,8 @@ ${ok.length?'<p class="note">샀으면 물건을 오른쪽으로 밀어주세요
 const pic=(i,c='th')=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(i.pic||'')?`<img class="${c}" src="${i.pic}" alt="${c==='th'?'':E(i.name)+' 사진'}" draggable="false" decoding="sync">`:'';
 const zoomable=(i,c)=>{const p=pic(i,c);return p&&`<button class="zb" data-do="zoom" aria-label="${E(i.name)} 사진 크게 보기">${p}</button>`};
 const GOT=`<span class="got">${CK}구매함</span>`,when=i=>{const d=new Date(i.bought.at);return`${d.getMonth()+1}월 ${d.getDate()}일 ${nm(i.bought.by)} 구매`};
-const last=a=>[...a].sort((x,y)=>!!x.bought-!!y.bought),paid=a=>a.filter(i=>i.bought);
+// 물건 순서: 손으로 옮긴 자리(pos), 그다음 담은 순서. 산 물건은 맨 아래로 가고, 직접 옮겨둔 것(stay)만 그 자리에 둔다
+const sunk=i=>!!i.bought&&!i.bought.stay,last=a=>[...a].sort((x,y)=>sunk(x)-sunk(y)||(x.pos??1e15)-(y.pos??1e15)||(x.id<y.id?-1:1)),paid=a=>a.filter(i=>i.bought);
 function row(i){const n=i.ok.a+i.ok.b,u=link(i.url),no=i.no&&!n&&!i.bought,dead=no||i.hide;
  return`<li class="it ${dead?'':'s'+n} ${no?'no':''} ${i.bought?'b':''}" data-i="${E(i.id)}"><div class="ck">${[me,other()].map(p=>`<button data-do="ok" data-p="${p}" aria-pressed="${!!i.ok[p]}" aria-label="${E(nm(p))} 찬성" ${p===me&&!i.hide?'':'disabled'}><i>${CK}</i><span>${E(p===me?nm(p):S.names[p]||'상대')}</span></button>`).join('')}</div>${zoomable(i)}
 <div class="inf"><button class="open" data-do="open"><span><span class="nm">${E(i.name)}</span>${i.bought?GOT:''}</span><span class="pr">${i.price?W(cost(i))+'원':'금액 미정'}</span></button>${i.opt||i.qty>1||i.bought?`<div class="op">${E([what(i),i.bought?when(i):''].filter(Boolean).join(', '))}</div>`:''}
@@ -249,7 +253,7 @@ const arrange=o=>{const l=S.lists.find(l=>l.id===view),rank=i=>{const n=o.indexO
 function shop(){const bud=S.lists.find(l=>l.id===view).bud,cats=S.lists.find(l=>l.id===view).cats,a=L(),v=a.filter(i=>!i.hide),h=a.filter(i=>i.hide),T=sum(live(a)),O=sum(live(a).filter(both));
  return`<div class="sum"><div><span>총 금액</span><b>${W(T)}원</b><small id="n0"></small></div><div class="g"><span>둘 다 찬성한 금액</span><b>${W(O)}원</b><small id="n1"></small></div><div class="bar"><i style="width:${T?O/T*100:0}%"></i></div>${paid(v).length?`<span style="grid-column:1/-1">구매한 금액 ${W(sum(paid(v)))}원, 둘 다 찬성했고 아직 안 산 금액 ${W(sum(live(a).filter(i=>both(i)&&!i.bought)))}원</span>`:''}<label>예산<input id="bud" class="won" inputmode="numeric" autocomplete="off" placeholder="눌러서 정하기" value="${bud?W(bud):''}"></label></div>
 ${a.length?'':'<p class="empty">아직 담은 물건이 없어요.<br>아래에 이름을 적어 추가해 보세요.</p>'}<button class="fin" data-do="final" ${live(a).some(i=>both(i)||i.bought)?'':'disabled'}><span>최종 확인</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><div class="tools"><button class="txt" data-do="cadd">분류 추가</button>${cats.length?`<button class="txt" data-do="foldall">${cats.every(c=>fold[c.id])?'모두 펴기':'모두 접기'}</button>`:''}</div>
-${cats.length?groups(S.lists.find(l=>l.id===view)).map(c=>{const g=v.filter(i=>c.id?i.cat===c.id:!cats.some(k=>k.id===i.cat)),k=c.id||view,open=!fold[k];return c.id||g.length?`<section data-c="${E(c.id)}"><div class="gh"><button class="fd" data-do="fold" data-x="${E(k)}" aria-expanded="${open}" aria-label="${E(c.name)} ${open?'접기':'펴기'}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button class="gn" data-do="${c.id?'cedit':'fold'}" data-x="${E(c.id||k)}" ${c.id?`aria-label="${E(c.name)} 이름 수정"`:''}>${E(c.name||'이름 없는 분류')}</button><button class="gr" data-do="fold" data-x="${E(k)}" tabindex="-1" aria-hidden="true"><small>${g.length}개${paid(g).length?` 중 ${paid(g).length}개 구매`:''}</small><b>${W(sum(live(g)))}원</b></button></div>${open&&c.id?`<textarea class="memo" rows="1" data-m="${E(c.id)}" maxlength="1000" aria-label="${E(c.name)} 메모" placeholder="메모 (찾아볼 것, 살 것)">${E(S.lists.find(l=>l.id===view).memo?.[c.id])}</textarea>`:''}${open?`<ul>${last(g).map(row).join('')}</ul>`:''}</section>`:''}).join(''):`<ul>${last(v).map(row).join('')}</ul>`}
+${cats.length?groups(S.lists.find(l=>l.id===view)).map(c=>{const g=v.filter(i=>c.id?i.cat===c.id:!cats.some(k=>k.id===i.cat)),k=c.id||view,open=!fold[k];return c.id||g.length?`<section data-c="${E(c.id)}"><div class="gh"><button class="fd" data-do="fold" data-x="${E(k)}" aria-expanded="${open}" aria-label="${E(c.name)} ${open?'접기':'펴기'}"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button class="gn" data-do="${c.id?'cedit':'fold'}" data-x="${E(c.id||k)}" ${c.id?`aria-label="${E(c.name)} 이름 수정"`:''}>${E(c.name||'이름 없는 분류')}</button><button class="gr" data-do="fold" data-x="${E(k)}" tabindex="-1" aria-hidden="true"><small>${g.length}개${paid(g).length?` 중 ${paid(g).length}개 구매`:''}</small><b>${W(sum(live(g)))}원</b></button></div>${open&&c.id?`<textarea class="memo" rows="1" data-m="${E(c.id)}" maxlength="1000" aria-label="${E(c.name)} 메모" placeholder="메모 (찾아볼 것, 살 것)">${E(S.lists.find(l=>l.id===view).memo?.[c.id])}</textarea>`:''}${open?`<ul data-u="${E(c.id)}">${last(g).map(row).join('')}</ul>`:''}</section>`:''}).join(''):`<ul data-u="">${last(v).map(row).join('')}</ul>`}
 ${v.length&&!paid(v).length?'<p class="note">샀으면 물건을 오른쪽으로 밀어보세요. 왼쪽으로 밀면 취소돼요.</p>':''}
 ${h.length?`<button id="hid" data-do="hid" aria-expanded="${showHid}">숨긴 물건 ${h.length}개 (${W(sum(h))}원) ${showHid?'접기':'보기'}</button>${showHid?`<ul>${h.map(row).join('')}</ul>`:''}`:''}`}
 
@@ -278,14 +282,13 @@ function plan(){const m=month(),cm=M().common;
 
 const top_=t=>`<div class="sh"><header><span>${t}</span><button class="ic" data-do="close" aria-label="닫기">${X}</button></header>`,DONE='<button class="done" data-do="close">완료</button>';
 const fld=(o,k,l,t='won',ph='')=>`<label class="fl"><span>${l}</span><input id="g-${k}" data-g="${k}" ${t==='won'?'class="won" inputmode="numeric"':t==='dec'?'data-n="1" inputmode="decimal"':t==='month'?'type="month"':'maxlength="30"'} autocomplete="off" placeholder="${ph||(t==='text'?'':'0')}" value="${E(t==='won'?(o[k]?W(o[k]):''):o[k]||'')}"></label>`;
-const obj=()=>cur?.t==='move'?S.items.find(x=>x.id===cur.id):cur?.t==='cats'?S.lists.find(l=>l.id===view)?.cats.find(c=>c.id===cur.id):S[cur?.t]?.find(x=>x.id===cur.id);
+const obj=()=>cur?.t==='cats'?S.lists.find(l=>l.id===view)?.cats.find(c=>c.id===cur.id):S[cur?.t]?.find(x=>x.id===cur.id);
 const SH={
 plan(){const p=cur.id,b=B(p);return top_(`${E(nm(p))}, ${+month().slice(5)}월 돈 계획`)+`<label class="fl"><span>월급</span><input class="won" id="b-pay" data-b="pay" inputmode="numeric" placeholder="0" value="${b.pay?W(b.pay):''}"></label>
 ${[['fixed','고정지출','예: 구독료'],['etc','따로 쓰는 돈','예: 용돈']].map(([l,h,ph])=>`<h3>${h}</h3>${(b[l]||[]).map(e=>`<div class="er"><input data-l="${l}" data-e="${E(e.id)}" data-k="n" aria-label="항목 이름" placeholder="${ph}" value="${E(e.n)}"><input class="won" data-l="${l}" data-e="${E(e.id)}" data-k="v" aria-label="금액" inputmode="numeric" placeholder="0" value="${e.v?W(e.v):''}"><button class="ic" data-do="edel" data-l="${l}" data-x="${E(e.id)}" aria-label="${E(e.n)} 지우기">${X}</button></div>`).join('')}<button class="txt" data-do="eadd" data-l="${l}">항목 추가</button>`).join('')}<p class="note">적금은 모은 돈에서, 월세처럼 나눠 내는 건 같이 내는 고정지출에서 고칠 수 있어요.</p>${DONE}</div>`},
 common(){return top_(`${+month().slice(5)}월 같이 내는 고정지출`)+M().common.map(e=>`<div class="cm"><div><input data-c="${E(e.id)}" data-k="n" aria-label="항목 이름" placeholder="예: 데이트비" value="${E(e.n)}"><button class="ic" data-do="cmdel" data-x="${E(e.id)}" aria-label="${E(e.n)} 지우기">${X}</button></div><div class="g2">${[me,other()].map(p=>`<label>${E(nm(p))} 몫<input class="won" data-c="${E(e.id)}" data-k="${p}" inputmode="numeric" placeholder="0" value="${e[p]?W(e[p]):''}"></label>`).join('')}</div></div>`).join('')+`<button class="txt" data-do="cmadd">항목 추가</button>${DONE}</div>`},
 saves(o){return top_('적금')+fld(o,'name','이름','text','예: 결혼 적금')+`<div class="g2">${fld(o,'amt','매달 넣는 금액')}<label class="fl"><span>입금일</span><select id="g-day" data-g="day" data-n="1">${Array.from({length:31},(_,i)=>`<option value="${i+1}" ${o.day===i+1?'selected':''}>매달 ${i+1}일</option>`).join('')}</select></label>${fld(o,'start','시작한 달','month')}${fld(o,'end','끝나는 달 (선택)','month')}</div>${fld(o,'base','시작 전에 이미 있던 돈 (선택)')}<p class="note">매달 금액이 바뀌면 끝나는 달을 적고, 바뀐 금액으로 새로 추가해 주세요.</p>${DONE}<button class="txt neg" style="width:100%" data-do="del2">이 적금 삭제</button></div>`},
 stocks(o){return top_('주식·배당주')+fld(o,'name','종목 이름','text','예: 삼성전자')+`<div class="g2">${fld(o,'qty','가진 수량 (주)','dec')}${fld(o,'now','지금 1주 가격 (원)')}${fld(o,'avg','산 평균 가격 (원)')}${fld(o,'div','1주당 1년 배당금 (원)')}</div>${DONE}<button class="txt neg" style="width:100%" data-do="del2">이 종목 삭제</button></div>`},
-move(o){const l=S.lists.find(l=>l.id===o.list),h=l.cats.some(c=>c.id===o.cat)?o.cat:'';return top_('어느 분류로 옮길까요?')+`<p class="note" style="margin:0 0 10px">${E(o.name)}</p><div class="mvl">${groups(l).map(c=>`<button data-do="moveto" data-x="${E(c.id)}" aria-pressed="${c.id===h}">${E(c.name||'이름 없는 분류')}${c.id===h?CK:''}</button>`).join('')}</div><button class="txt" data-do="movenew">새 분류 만들어서 옮기기</button></div>`},
 cats(o){return top_(cur.fresh?'새 분류':'분류 이름 수정').replace('data-do="close"',cur.fresh?'data-do="cancel"':'data-do="close"')+fld(o,'name','이름','text','예: 화장실, 거실, 1일차')+`<div class="duo">${cur.fresh?'':'<button class="del" data-do="del2">분류 삭제</button>'}${DONE}</div>${cur.fresh?'':`<p class="note" style="margin-bottom:0">삭제해도 안에 있던 물건은 '분류 없음'에 남아요.</p>`}</div>`}};
 const show=(t,i,x)=>{cur={t,id:i,...x};sheet();if(!$('dlg').open)$('dlg').showModal()};
 
@@ -302,18 +305,18 @@ const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
 const talk=i=>i.msgs.map(m=>`<p class="${m.by===me?'me':''}">${m.by===me?'':`<small>${E(nm(m.by))}</small>`}${E(m.t)}</p>`).join('');
 function sheet(){const i=obj();if(!['plan','common'].includes(cur?.t)&&!i)return $('dlg').close();if(SH[cur.t]){$('dlg').innerHTML=SH[cur.t](i);return}const cs=chipset(S.lists.find(l=>l.id===i.list)?.cats.some(c=>c.id===i.cat)?i.cat:'','setcat');
  $('dlg').innerHTML=`<div class="sh"><header><span>물건 자세히</span><button class="ic" data-do="close" aria-label="닫기">${X}</button></header>
-<div class="ph2">${zoomable(i,'big')}<div><button data-do="photo">${i.pic?'사진 바꾸기':'사진 넣기'}</button>${i.pic?'<button class="neg" data-do="nophoto">사진 지우기</button>':''}</div></div>
+<div class="ph2">${zoomable(i,'big')}<div><label class="pf">${i.pic?'사진 바꾸기':'사진 넣기'}<input type="file" id="pf" accept="image/jpeg,image/png,image/webp"></label>${i.pic?'<button class="neg" data-do="nophoto">사진 지우기</button>':''}</div></div>
 ${[['name','이름',i.name],['url','링크',i.url],['opt','옵션',i.opt],['price','1개 금액',i.price?W(i.price):''],['qty','수량',i.qty||1],['shop','구매처',i.shop||'']].map(([k,l,v])=>`<label class="f"><span>${l}</span><input id="d-${k}" data-d="${k}" ${k==='price'?'class="won" inputmode="numeric"':k==='qty'?'inputmode="numeric"':''} value="${E(v)}" placeholder="${k==='shop'?E(auto(i)||'예: 쿠팡'):l+' 입력'}"></label>`).join('')}
 ${cs?`<div class="f"><span>분류</span><div class="chips">${cs}</div></div>`:''}<div class="bt"><button data-do="buy" style="grid-column:1/-1">${i.bought?'구매 취소':'구매했어요'}</button><button data-do="hide">${i.hide?'다시 보이기':'숨기기'}</button><button class="neg" data-do="del">삭제</button></div>
 <div class="ms">${talk(i)}</div>
-<form id="say"><input id="sayt" placeholder="이 물건에 대해 이야기하기" aria-label="메시지" autocomplete="off"><button class="send" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form></div>`}
+<form id="say"><input id="sayt" placeholder="이 물건에 대해 이야기하기" aria-label="메시지" autocomplete="off"><button class="send" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form></div>`;const k=i.id;$('pf').onchange=e=>acts.photo(k,e.target.files[0])}
 
 const setBuy=(i,v)=>{if(!i||!!i.bought===v)return;const u=keep();if(v)i.bought={by:me,at:Date.now()};else delete i.bought;toast(v?'구매함으로 표시했어요':'구매를 취소했어요',u)};
 // 고른 사진을 작게 줄여(긴 쪽 300px) 물건에 붙인다
 const blobs=new Map();
 // 더는 아무 물건도 쓰지 않는 원본을 지운다. 되돌리기를 누를 시간은 남겨둔다
 const sweep=a=>setTimeout(()=>{for(const f of a)if(on&&!S.items.some(i=>i.full?.id===f.id)){blobs.delete(f.id);FB.dropPhoto(f)}},9000);
-let pf;const shrink=async f=>{const u=URL.createObjectURL(f);try{const m=new Image();m.src=u;await m.decode();const k=Math.min(1,300/Math.max(m.naturalWidth,m.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(m.naturalWidth*k));c.height=Math.max(1,Math.round(m.naturalHeight*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(m,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}finally{URL.revokeObjectURL(u)}};
+let up=0;const shrink=async f=>{const u=URL.createObjectURL(f);try{const m=new Image();await new Promise((y,n)=>{m.onload=y;m.onerror=n;m.src=u});const k=Math.min(1,300/Math.max(m.naturalWidth,m.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(m.naturalWidth*k));c.height=Math.max(1,Math.round(m.naturalHeight*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(m,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}finally{URL.revokeObjectURL(u)}};
 // 사진 크게 보기: 두 손가락으로 벌리거나 두 번 톡톡 누르면 더 커진다
 const PV=$('pv'),pz=PV.querySelector('.pz'),pi=PV.querySelector('img'),pt_=PV.querySelector('p');let zk=1,look=0,url='';
 const fit=(k,x=innerWidth/2,y=innerHeight/2)=>{const o=zk,l=pz.scrollLeft+x,t=pz.scrollTop+y;zk=Math.min(6,Math.max(1,k));pi.style.width=zk*100+'%';pi.style.height=zk*100+'%';pi.style.maxWidth='none';pz.scrollLeft=l*zk/o-x;pz.scrollTop=t*zk/o-y};
@@ -329,8 +332,8 @@ pz.addEventListener('touchend',e=>{if(e.touches.length<2)g0=0});
 pz.addEventListener('click',e=>{const n=Date.now();if(n-lt<320){fit(zk>1?1:2.5,e.clientX,e.clientY);lt=0}else lt=n});
 const acts={
  zoom(i){look_(i)},
- photo(i){const k=i.id;pf=document.createElement('input');pf.type='file';pf.accept='image/jpeg,image/png,image/webp';pf.onchange=async()=>{const f=pf.files[0];if(!f)return;try{const d=await shrink(f),t=S.items.find(x=>x.id===k);if(!t)return;const old=t.full;t.pic=d;delete t.full;save();draw();if($('dlg').open&&cur.id===k)sheet();if(old)sweep([old]);if(f.size>15*1024*1024)return toast('사진이 15MB보다 커서 작은 화질로 넣었어요');toast('사진을 올리는 중이에요');
-  try{const full=await FB.putPhoto(id(),f),z=S.items.find(x=>x.id===k);if(!z||z.pic!==d)return FB.dropPhoto(full);blobs.set(full.id,f);z.full=full;save();toast('원본 화질로 넣었어요')}catch{toast('원본을 올리지 못했어요. 사진을 다시 넣어주세요')}}catch{toast('이 사진은 열 수 없어요. 캡처한 사진으로 해보세요')}};pf.click()},
+ async photo(k,f){if(!f)return;up++;try{const d=await shrink(f),t=S.items.find(x=>x.id===k);if(!t)return;const old=t.full;t.pic=d;delete t.full;save();draw();if($('dlg').open&&cur.id===k)sheet();if(old)sweep([old]);if(f.size>15*1024*1024)return toast('사진이 15MB보다 커서 작은 화질로 넣었어요');toast('사진을 올리는 중이에요');
+  try{const full=await FB.putPhoto(id(),f),z=S.items.find(x=>x.id===k);if(!z||z.pic!==d)return FB.dropPhoto(full);blobs.set(full.id,f);z.full=full;save();toast('원본 화질로 넣었어요')}catch{toast('원본을 올리지 못했어요. 사진을 다시 넣어주세요')}}catch{toast('이 사진은 열 수 없어요. 캡처한 사진으로 해보세요')}finally{up--}},
  nophoto(i){const u=keep();delete i.pic;delete i.full;toast('사진을 지웠어요',u)},
  buy(i){setBuy(i,!i.bought)},
  ok(i){i.ok[me]=!i.ok[me];i.no=!i.ok.a&&!i.ok.b;if(both(i))toast('둘 다 골랐어요');else if(i.no)toast('총 금액에서 뺐어요')},
@@ -341,18 +344,16 @@ const acts={
  final(){buy=true;opened.clear();$('body').scrollTop=0;location.hash='final'},shopfold(_,b){const k=b.dataset.x;opened.has(k)?opened.delete(k):opened.add(k)},
  fold(_,b){const k=b.dataset.x;fold[k]=!fold[k]},foldall(){const c=S.lists.find(l=>l.id===view).cats,v=!c.every(k=>fold[k.id]);c.forEach(k=>fold[k.id]=v);fold[view]=v},
  cadd(){const c={id:id(),name:''};S.lists.find(l=>l.id===view).cats.push(c);pick=c.id;show('cats',c.id,{fresh:1})},cedit(_,b){show('cats',b.dataset.x)},
- moveto(i,b){const c=b.dataset.x,u=keep(),l=S.lists.find(l=>l.id===i.list),n=l.cats.find(k=>k.id===c)?.name||'분류 없음';$('dlg').close();if((i.cat||'')===c)return;i.cat=c;fold[c||view]=false;toast(n+'에 옮겼어요',u)},
- movenew(i){const c={id:id(),name:''};S.lists.find(l=>l.id===i.list).cats.push(c);const was=i.cat||'';i.cat=c.id;show('cats',c.id,{fresh:1,item:i.id,was})},
  cancel(){obj().name='';$('dlg').close()},
- pick(_,b){pick=b.dataset.x},setcat(i,b){i.cat=b.dataset.x},
+ pick(_,b){pick=b.dataset.x},setcat(i,b){if(i.cat!==b.dataset.x)delete i.pos;i.cat=b.dataset.x},
  open2(_,b){show(b.dataset.t,b.dataset.x)},new2(_,b){const t=b.dataset.t,x={id:id(),who:b.dataset.p,name:'',...(t==='saves'?{amt:0,day:25,start:mk(now.getFullYear(),now.getMonth()),end:'',base:0}:{qty:0,avg:0,now:0,div:0,at:''})};S[t].push(x);show(t,x.id)},
  del2(){const u=keep();if(cur.t==='cats'){const l=S.lists.find(l=>l.id===view);l.cats=l.cats.filter(c=>c.id!==cur.id);if(l.memo)delete l.memo[cur.id]}else S[cur.t]=S[cur.t].filter(x=>x.id!==cur.id);$('dlg').close();toast('삭제했어요',u)},
  eadd(_,b){(edit()[cur.id][b.dataset.l]??=[]).push({id:id(),n:'',v:0})},edel(_,b){const u=keep(),m=edit()[cur.id],l=b.dataset.l;m[l]=m[l].filter(e=>e.id!==b.dataset.x);toast('지웠어요',u)},
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b||b.disabled)return;const k=b.dataset.do,inD=$('dlg').contains(b);
  const i=S.items.find(x=>x.id===(inD?cur?.id:b.closest('[data-i]')?.dataset.i));acts[k](i,b);save();draw();if(inD&&$('dlg').open)sheet();
- if(k==='eadd'||k==='cmadd')[...document.querySelectorAll(k==='eadd'?`[data-k=n][data-l=${b.dataset.l}]`:'[data-k=n]')].pop().focus();if(k==='cadd'||k==='movenew'||k==='new2')$('g-name').focus()});
-$('dlg').addEventListener('close',()=>{const t=cur?.t,x=!['plan','common'].includes(t)&&obj();if(x&&!x.name&&!x.amt&&!x.base&&!x.qty&&['cats','saves','stocks'].includes(t)){if(t==='cats'){const l=S.lists.find(l=>l.id===view),it=S.items.find(i=>i.id===cur.item);l.cats=l.cats.filter(c=>c.id!==x.id);if(it)it.cat=cur.was}else S[t]=S[t].filter(y=>y!==x);save();draw()}});
+ if(k==='eadd'||k==='cmadd')[...document.querySelectorAll(k==='eadd'?`[data-k=n][data-l=${b.dataset.l}]`:'[data-k=n]')].pop().focus();if(k==='cadd'||k==='new2')$('g-name').focus()});
+$('dlg').addEventListener('close',()=>{const t=cur?.t,x=!['plan','common'].includes(t)&&obj();if(x&&!x.name&&!x.amt&&!x.base&&!x.qty&&['cats','saves','stocks'].includes(t)){if(t==='cats'){const l=S.lists.find(l=>l.id===view);l.cats=l.cats.filter(c=>c.id!==x.id)}else S[t]=S[t].filter(y=>y!==x);save();draw()}});
 const hov=e=>{const b=e.target.closest?.('[data-bar]');if(b&&+b.dataset.bar!==bar){bar=+b.dataset.bar;const c=hist()[bar];document.querySelectorAll('[data-bar]').forEach((x,i)=>x.classList.toggle('on',i===bar));$('bv').innerHTML=`${label(c.l)}${bar===11?' 오늘':' 말'}까지 <b>${W(c.v)}원</b>`}};
 for(const x of['click','pointerover','focusin'])$('view').addEventListener(x,hov);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else{now=new Date();if(on&&!$('dlg').open&&!busy())draw()}});
@@ -392,16 +393,40 @@ const place=()=>{const q=x=>{const b=x.getBoundingClientRect();return b.top+b.he
  while((n=me_.nextElementSibling)?.matches('[data-c]')&&q(n)<y)me_.before(n)};
 addEventListener('pointermove',e=>{if(!drag){if(Math.hypot(e.clientX-px,e.clientY-py)>9)clearTimeout(hold);return}drag.y=e.clientY;place()});
 addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
-document.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(drag||dg)e.preventDefault()},{passive:false});
 V.addEventListener('contextmenu',e=>{if(e.target.closest('[data-c] .gh'))e.preventDefault()});
 document.addEventListener('click',e=>{if(eat){eat=false;e.stopPropagation();e.preventDefault()}},true);
 V.addEventListener('keydown',e=>{const x=e.target.closest('[data-c]')?.dataset.c;if(x===undefined||!e.altKey||!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault();const o=[...V.querySelectorAll('[data-c]')].map(x=>x.dataset.c),n=o.indexOf(x),m=n+(e.key==='ArrowUp'?-1:1);if(m>=0&&m<o.length){[o[n],o[m]]=[o[m],o[n]];arrange(o);V.querySelector(`[data-c="${x}"] button`).focus()}});
-// 물건을 꾹 눌러 다른 분류로 옮기기
-let lp,held=false;const nolp=()=>clearTimeout(lp);
-V.addEventListener('pointerdown',e=>{const el=e.target.closest('.it');nolp();if(!el||e.button||e.target.closest('a'))return;const x=e.clientX,y=e.clientY,k=el.dataset.i;
- lp=setTimeout(()=>{removeEventListener('pointermove',mv);if(sw?.on||drag)return;sw=null;held=true;try{navigator.vibrate?.(12)}catch{}show('move',k)},480);
- const mv=m=>{if(Math.hypot(m.clientX-x,m.clientY-y)>9){nolp();removeEventListener('pointermove',mv)}};addEventListener('pointermove',mv)});
-for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{nolp();if(held){held=false;eat=true;setTimeout(()=>eat=false,80)}});
+// 물건을 꾹 누른 채 끌어서 원하는 분류, 원하는 자리에 놓기
+// 누른 물건은 화면에 숨겨 두고(빼면 아이폰에서 끊긴다) 복사본이 손가락을 따라다닌다
+let lp,dg=null,lx,ly;
+const pickup=el=>{const i=S.items.find(x=>x.id===el.dataset.i);if(!i||i.hide||sw?.on||drag)return;sw=null;document.activeElement?.blur?.();
+ const q=el.getBoundingClientRect(),g=el.cloneNode(true),h=document.createElement('li');g.className+=' ghost';g.removeAttribute('data-i');Object.assign(g.style,{left:q.left-8+'px',width:q.width+16+'px',top:q.top+'px'});h.className='hole';h.style.height=q.height+'px';
+ // 접힌 분류와 비어 있는 '분류 없음'에도 놓을 수 있게 자리를 만든다
+ const secs=[...V.querySelectorAll('section[data-c]')];for(const x of secs)if(!x.querySelector('ul')){const u=document.createElement('ul');u.dataset.u=x.dataset.c;u.dataset.shut=1;x.append(u)}
+ if(secs.length&&!secs.some(x=>!x.dataset.c)){const x=document.createElement('section');x.dataset.c='';x.innerHTML='<div class="gh"><span class="gn" style="padding:11px 8px">분류 없음</span></div><ul data-u=""></ul>';secs.at(-1).after(x)}
+ V.classList.add('sorting');el.after(h);el.classList.add('src');$('body').scrollTop+=h.getBoundingClientRect().top-q.top;document.body.append(g);
+ dg={id:i.id,el,g,h,off:ly-q.top,y0:ly,from:h.previousElementSibling,ul:h.parentNode,moved:false};
+ dg.t=setInterval(()=>{const b=$('body'),w=b.getBoundingClientRect(),v=ly<w.top+70?-Math.min(14,(w.top+70-ly)/4):ly>w.bottom-60?Math.min(14,(ly-w.bottom+60)/4):0;if(v&&dg.moved){b.scrollTop+=v;slot()}},16);try{navigator.vibrate?.(12)}catch{}};
+// 손가락보다 위에 있는 마지막 줄을 찾아 그 바로 아래를 빈자리로 만든다
+const slot=()=>{const a=[...V.querySelectorAll('section[data-c]>.gh,ul[data-u]>.it:not(.src)')];let at=null;for(const x of a){const q=x.getBoundingClientRect();if(q.top+q.height/2<ly)at=x;else break}
+ const u=at?.matches('.gh')?at.parentNode.querySelector('ul'):null;if(at&&!u){if(at.nextElementSibling!==dg.h)at.after(dg.h)}else{const t=u||V.querySelector('ul[data-u]');if(t.firstElementChild!==dg.h)t.prepend(dg.h)}};
+const putdown=ok=>{clearTimeout(lp);if(!dg)return;const d=dg,u=d.h.parentNode,c=u.dataset.u;clearInterval(d.t);
+ const ids=[...u.children].filter(x=>x!==d.el).map(x=>x===d.h?d.id:x.dataset.i);
+ d.g.remove();dg=null;V.classList.remove('sorting');eat=true;setTimeout(()=>eat=false,80);
+ const i=S.items.find(x=>x.id===d.id),l=S.lists.find(l=>l.id===view),home=x=>l.cats.some(k=>k.id===x.cat)?x.cat:'';
+ if(ok&&d.moved&&i&&l&&(!c||l.cats.some(k=>k.id===c))){const was=home(i),rest=last(L().filter(x=>!x.hide&&x!==i&&home(x)===c)),old=was===c?last([...rest,i]):null;
+  const a=ids.map(k=>k===i.id?i:rest.find(x=>x.id===k)).filter(Boolean);a.push(...rest.filter(x=>!a.includes(x)));
+  if(!old||a.some((x,n)=>x!==old[n])){const back=keep();i.cat=c;fold[c||view]=false;
+   const end=a.findLastIndex(x=>!x.bought);a.forEach((x,n)=>{if(!x.bought)return;if(n<end)x.bought.stay=true;else delete x.bought.stay});
+   // 옮긴 물건의 번호만 바꾸고, 그걸로 순서가 안 맞을 때만 분류 전체에 번호를 다시 매긴다
+   const n=a.indexOf(i),p=a[n-1]?.pos,q=a[n+1]?.pos;i.pos=p!=null&&q!=null?(p+q)/2:p!=null?p+1024:q!=null?q-1024:0;
+   if(last(a).some((x,n)=>x!==a[n]))a.forEach((x,n)=>x.pos=(n+1)*1024);
+   save();toast(was===c?'자리를 옮겼어요':(l.cats.find(k=>k.id===c)?.name||'분류 없음')+'에 옮겼어요',back)}}
+ draw()};
+V.addEventListener('pointerdown',e=>{clearTimeout(lp);const el=e.target.closest('ul[data-u]>.it');if(!el||e.button||!e.isPrimary||e.target.closest('a'))return;lx=e.clientX;ly=e.clientY;lp=setTimeout(()=>pickup(el),400)});
+addEventListener('pointermove',e=>{if(!e.isPrimary)return;if(!dg){if(Math.hypot(e.clientX-lx,e.clientY-ly)>9)clearTimeout(lp);return}ly=e.clientY;if(Math.abs(ly-dg.y0)>6)dg.moved=true;dg.g.style.top=ly-dg.off+'px';if(dg.moved)slot()});
+addEventListener('pointerup',()=>putdown(true));addEventListener('pointercancel',()=>putdown(false));
 V.addEventListener('contextmenu',e=>{if(e.target.closest('.it')&&!e.target.closest('a'))e.preventDefault()});
 // 물건을 옆으로 밀기: 오른쪽은 구매함, 왼쪽은 취소
 let sw=null;
@@ -417,8 +442,8 @@ addEventListener('pagehide',flush);
 
 // 상대방이 바꾼 내용이 들어오면 다시 그린다. 내가 쓰고 있는 칸은 건드리지 않는다
 let on=false,todo=false,stop=null;
-const busy=()=>drag||sw?.on||document.activeElement?.matches('#bud,.memo');
-function fresh(){if(!on)return;if(busy()){todo=true;if(!drag&&!sw&&!PG[view]&&!buy&&$('n0'))notes();return}todo=false;draw();const d=$('dlg');if(!d.open)return;
+const busy=()=>drag||dg||sw?.on||document.activeElement?.matches('#bud,.memo');
+function fresh(){if(!on)return;if(busy()){todo=true;if(!drag&&!dg&&!sw&&!PG[view]&&!buy&&$('n0'))notes();return}todo=false;draw();const d=$('dlg');if(!d.open)return;
  if(!['plan','common'].includes(cur.t)&&!obj()){d.close();toast('상대방이 지웠어요');return}
  const f=d.contains(document.activeElement)&&document.activeElement.matches('input,select');
  if(cur.t==='items'){d.querySelector('.ms').innerHTML=talk(obj());if(f)return;const t=$('sayt').value,y=d.scrollTop;sheet();$('sayt').value=t;d.scrollTop=y}
@@ -447,6 +472,10 @@ $('exp').onclick=async()=>{const d=new Date(),f=new File([JSON.stringify(S,null,
  if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches)try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
 $('login').onsubmit=async e=>{e.preventDefault();e.stopPropagation();$('go').disabled=true;$('err').textContent='';try{await FB.login($('em').value.trim(),$('pw').value);$('pw').value=''}catch(x){oops(x)}$('go').disabled=false};
+// 앱을 다시 볼 때 새 버전이 있으면 저절로 바꾼다. 쓰던 중이거나 사진을 올리는 중이면 다음으로 미룬다
+if(location.protocol==='https:'){const page=()=>fetch('./',{cache:'no-cache'}).then(x=>x.ok?x.text():'').catch(()=>'');let mine='';page().then(t=>mine=t);
+ document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;const t=await page();if(!t)return;if(!mine){mine=t;return}
+  if(t===mine||up||$('dlg').open||$('pv').open||busy()||document.activeElement?.matches('input,textarea,select')||['fn','fu','fo','fp'].some(i=>$(i).value))return;await Promise.race([flush(),new Promise(y=>setTimeout(y,1500))]);location.reload()})}
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
