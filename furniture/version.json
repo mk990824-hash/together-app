@@ -1,0 +1,10 @@
+{
+ "version": 202701010141,
+ "files": {
+  "app.html": "ed7f09ca3ef19aa3aec0859cfefe5bb80f5a6b86d97317a7afc392ab3068fb41",
+  "core.js": "0f1c49562d442e9dc5ec50000e07d9b94efb44c6ac57739626dcd5a73443a852",
+  "samples.js": "009633d4bf06cf4f7beeee3ddcde41593ca137743a733c76e335485b0d47b8a1",
+  "font.js": "dfd23bb43d327f2e9429c1319e661ce5979dbb23dc3f481c0d247aa11a5e4dc4",
+  "jspdf.js": "85ba2cc3ff858a20fa49fe6e457bec863ea40b55a9f3725e58a940e62f6f61a4"
+ }
+}

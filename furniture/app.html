@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>가구 제작도</title>
+<meta name="claude:search" content="스케치업에서 고른 가구를 평면도, 정면도, 측면도, 단면도, 3D 그림이 들어간 A3 제작도로 바꾸는 도구의 화면. 레이아웃, 축척, 단면 방향, 치수, 마감재 표시를 단추로 바꾸고 캐드 DXF, PDF, 이미지로 저장한다. 흰 바탕의 간결한 작업창 모습. Furniture shop drawing generator for SketchUp.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--bg:#fff;--strip:#f6f7f9;--ink:#1d1f23;--mut:#6b717b;--line:#dadde1;--btn:#fff;--hov:#f0f1f3;--ac:#1b5ebe;--on:#fff;--bad:#c43e1c}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1c1d1f;--strip:#0c0c0d;--ink:#f2f2f3;--mut:#b4b6ba;--line:#3a3d42;--btn:#2a2c2f;--hov:#34373b;--ac:#6aabf1;--on:#06182c;--bad:#ff9a90}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--bg:#1c1d1f;--strip:#0c0c0d;--ink:#f2f2f3;--mut:#b4b6ba;--line:#3a3d42;--btn:#2a2c2f;--hov:#34373b;--ac:#6aabf1;--on:#06182c;--bad:#ff9a90}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.35 FD,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;display:grid;grid-template:48px minmax(0,1fr)/minmax(0,1fr) 256px;word-break:keep-all}
+button,select,input{font:inherit;color:inherit;height:30px;border:1px solid var(--line);border-radius:6px;background:var(--btn)}
+button{padding:0 11px;cursor:pointer;white-space:nowrap}button:hover{background:var(--hov)}button:disabled{opacity:.4;cursor:default}
+select,input[type=text]{width:100%;padding:0 8px}:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.go{background:var(--ac)!important;color:var(--on);border-color:var(--ac);font-weight:700}
+header{grid-column:span 2;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid var(--line)}
+h1{font-size:15px;margin:0 10px 0 2px;font-weight:700;white-space:nowrap}#ex{width:120px}#sp{flex:1}
+#left{background:var(--strip);position:relative;min-height:0}#paper{display:block;width:100%;height:100%;touch-action:none;cursor:grab}#paper:active{cursor:grabbing}#paper text{font-family:FD,"Malgun Gothic",sans-serif}
+#msg{position:absolute;left:14px;bottom:9px;color:var(--mut);pointer-events:none}#msg.bad{color:var(--bad)}#z{position:absolute;right:10px;bottom:8px;display:flex;gap:4px}#z button{padding:0;width:30px}
+#set{overflow:auto;border-left:1px solid var(--line);padding:4px 12px 16px}
+.r{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:8px;padding:5px 0}.r>span{color:var(--mut)}section+section{border-top:1px solid var(--line);margin-top:7px;padding-top:7px}
+.s{display:flex;background:var(--strip);border-radius:6px;padding:2px}.s button{flex:1;border:0;background:none;height:26px;padding:0 2px;border-radius:5px;color:var(--mut);display:grid;place-items:center}.s button:hover{color:var(--ink)}.s button[aria-pressed=true]{background:var(--btn);color:var(--ink);box-shadow:0 0 0 1px var(--line);font-weight:700}
+svg.i{width:23px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+.p{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:6px;align-items:center}.p output{text-align:end}input[type=range]{width:100%;height:26px;accent-color:var(--ac);border:0;background:none;padding:0;margin:0}
+.mt{display:grid;grid-template-columns:16px 14px minmax(0,1fr);gap:8px;align-items:center;padding:3px 0}.mt i{width:14px;height:14px;border-radius:50%;border:1px solid var(--line)}input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--ac)}
+@media(max-width:720px){html,body{height:auto}body{display:block}header{flex-wrap:wrap;padding:10px}#sp{flex-basis:100%}header .go{flex:1}#left{height:calc(76vw + 52px);padding-bottom:52px}#set{border:0;padding:6px 14px 24px}.r{grid-template-columns:56px minmax(0,1fr)}}
+@media(pointer:coarse){button,select,input[type=text]{height:44px}.s button{height:40px}input[type=text],select{font-size:16px}#z button{width:44px}input[type=checkbox]{width:22px;height:22px}.mt{grid-template-columns:22px 14px minmax(0,1fr)}input[type=range]{height:40px}}
+</style></head><body>
+<header><h1>가구 제작도</h1><select id="ex" aria-label="예시 가구"></select><div id="sp"></div><button id="bPng">이미지</button><button id="bPdf">PDF</button><button class="go" id="bDxf">캐드 도면 생성</button></header>
+<div id="left"><svg id="paper" role="img" aria-label="가구 제작도"></svg><div id="msg" role="status"></div><div id="z"><button data-z="-1" aria-label="축소">−</button><button data-z="1" aria-label="확대">＋</button><button data-z="0" aria-label="화면 맞춤" title="화면 맞춤"><svg class="i" viewBox="0 0 26 20" aria-hidden="true"><path d="M4 7V2h6M16 2h6v5M22 13v5h-6M10 18H4v-5"/></svg></button></div></div>
+<div id="set">
+<section><div class="r"><span>품명</span><input type="text" id="name" maxlength="60" aria-label="품명" autocomplete="off"></div>
+<div class="r"><span>정면</span><div class="s" id="turn"></div></div></section>
+<section><div class="r"><span>배치</span><div class="s" id="lay"></div></div>
+<div class="r"><span>축척</span><select id="sc" aria-label="축척"></select></div>
+<div class="r"><span>치수</span><div class="s" id="dim"></div></div>
+<div class="r"><span>폼 자리</span><div class="s" id="form"></div></div></section>
+<section><div class="r"><span>단면</span><div class="s" id="sec"></div></div>
+<div class="r" id="posw"><span>위치</span><div class="p"><input type="range" id="pos" min="2" max="98" aria-label="단면 위치"><output id="posv"></output></div></div></section>
+<section><div class="r"><span>3D</span><div class="s" id="iso"></div></div><div class="r"><span>마감재</span><div class="s" id="tag"></div></div><div id="mts"></div></section>
+</div>
+<script src="core.js"></script><script src="samples.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),SU=!!window.sketchup;
+const DEF={lay:'base',sc:0,dim:'det',sec:1,cut:'v',flip:0,pos:50,iso:1,tag:1,form:'b',turn:0};
+let o={...DEF},raw=null,m=null,sh=null,img=null,cur=0,tags={},name='',dl=null;
+try{o={...DEF,...JSON.parse(localStorage.fd_opt||'{}'),pos:50,flip:0,turn:0}}catch{}
+const msg=(t,b)=>{$('msg').textContent=t;$('msg').className=b?'bad':''};
+const IC={base:'<path d="M1 1h24v18H1zM1 10h24M16 1v9M9 10v9M17 10v9"/>',col:'<path d="M1 1h24v18H1zM9 1v18M17 1v18"/>',one:'<path d="M1 1h24v18H1zM1 10h24M13 10v9"/>',four:'<path d="M1 1h24v18H1zM1 10h24M13 1v18"/>',v:'<path d="M4 4h18v12H4z"/><path d="M13 0v20" stroke-dasharray="3 2"/>',h:'<path d="M4 4h18v12H4z"/><path d="M0 10h26" stroke-dasharray="3 2"/>',f:'<path d="M3 6h18l-4-4M23 14H5l4 4"/>',no:'<path d="M4 4h18v12H4zM2 19L24 1"/>'};
+const b=(k,v,t,on,ic)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${!!on}" ${ic?`aria-label="${t}" title="${t}"`:''}>${ic?`<svg class="i" viewBox="0 0 26 20" aria-hidden="true">${IC[ic]}</svg>`:t}</button>`;
+const posT=()=>$('posv').textContent=m?Math.round((o.cut==='v'?m.W:m.D)*o.pos/100).toLocaleString():'';
+$('sc').innerHTML='<option value="0">자동</option>'+FD.SC.map(v=>`<option value="${v}">1/${v}</option>`).join('');$('ex').hidden=SU;$('ex').innerHTML=SAMPLES.map((s,i)=>`<option value="${i}">${esc(s.name)}</option>`).join('');
+function ui(){$('lay').innerHTML=[['base','기본'],['col','3열'],['one','위 1칸 아래 2칸'],['four','4면']].map(([k,t])=>b('lay',k,t,o.lay===k,k)).join('');$('sc').value=o.sc;$('ex').value=cur;
+ $('turn').innerHTML=['앞','오른쪽','뒤','왼쪽'].map((t,i)=>b('turn',i,t,o.turn===i)).join('');
+ $('dim').innerHTML=[['det','상세'],['all','전체'],['no','없음']].map(([k,t])=>b('dim',k,t,o.dim===k)).join('');
+ $('sec').innerHTML=b('cut','v','세로',o.sec&&o.cut==='v')+b('cut','h','가로',o.sec&&o.cut==='h')+b('sec',0,'없음',!o.sec)+(o.sec?b('flip',1,'보는 방향 뒤집기',o.flip,'f'):'');$('posw').hidden=!o.sec;$('pos').value=o.pos;posT();
+ for(const k of['iso','tag'])$(k).innerHTML=b(k,1,'넣기',o[k])+b(k,0,'빼기',!o[k]);$('form').innerHTML=b('form','b','아래',o.form==='b')+b('form','r','오른쪽',o.form==='r')}
+function mats(){$('mts').hidden=!o.tag;if(!m){$('mts').innerHTML='';return}$('mts').innerHTML=[...FD.spots(m).keys()].map(i=>`<div class="mt"><input type="checkbox" id="c-${i}" data-m="${i}" aria-label="표시" ${tags[i]?.on===0?'':'checked'}><i style="background:${esc(m.mats[i].color)}"></i><input type="text" id="t-${i}" data-m="${i}" aria-label="마감재 이름" maxlength="60" autocomplete="off" value="${esc(tags[i]?.t??m.mats[i].name)}"></div>`).join('')}
+const view=()=>$('paper').setAttribute('viewBox',vb.join(' ')),FIT=[-7,-7,434,327];let vb=FIT.slice();
+const at=(x,y)=>{const p=new DOMPoint(x,y).matrixTransform($('paper').getScreenCTM().inverse());return[p.x,p.y]};
+function zoomAt(k,x,y){const w=Math.max(40,Math.min(FIT[2],vb[2]*k));k=w/vb[2];vb=w>=FIT[2]?FIT.slice():[x-(x-vb[0])*k,y-(y-vb[1])*k,w,vb[3]*k];view()}
+$('paper').addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*.0015),...at(e.clientX,e.clientY))},{passive:false});$('paper').ondblclick=()=>{vb=FIT.slice();view()};
+const pt=new Map(),far=()=>{const[a,b]=[...pt.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};$('paper').onpointerdown=e=>{$('paper').setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY])};$('paper').onpointerup=$('paper').onpointercancel=e=>pt.delete(e.pointerId);
+$('paper').onpointermove=e=>{const q=pt.get(e.pointerId);if(!q)return;const d0=pt.size===2?far():0,a=at(...q),c=at(e.clientX,e.clientY);pt.set(e.pointerId,[e.clientX,e.clientY]);if(d0){const v=[...pt.values()];zoomAt(d0/Math.max(1,far()),...at((v[0][0]+v[1][0])/2,(v[0][1]+v[1][1])/2))}else if(vb[2]<FIT[2]){vb[0]+=a[0]-c[0];vb[1]+=a[1]-c[1];view()}};
+function paper(){for(const q of['bDxf','bPdf','bPng'])$(q).disabled=!m||!SU&&!dl;const f=FD.form(o.form),w=$('paper');view();
+ if(!m){w.innerHTML='<rect width="420" height="297" fill="#fff"/><text x="210" y="150" text-anchor="middle" font-size="9" fill="#6b717b">스케치업에서 가구를 누르세요</text>';return}
+ sh=FD.sheet(m,{...o,tags},img);w.innerHTML=FD.svg(sh)+`<rect x="${f[0]}" y="${f[1]+(o.form==='b'?2:0)}" width="${f[2]}" height="${f[3]-(o.form==='b'?2:0)}" fill="none" stroke="#b9bec6" stroke-width=".25" stroke-dasharray="2 1.5"/><text x="${f[0]+f[2]/2}" y="${f[1]+f[3]/2+2}" text-anchor="middle" font-size="4" fill="#858b94">폼 자리</text>`;
+ const ask=o.sc&&sh.s!==o.sc;msg(sh.over?'가구가 너무 커서 종이에 다 들어가지 않아요. 가구를 나눠서 골라 주세요.':ask?`1/${o.sc}은 종이에 안 들어가서 1/${sh.s}로 그렸어요.`:`${Math.round(m.W).toLocaleString()} × ${Math.round(m.D).toLocaleString()} × ${Math.round(m.H).toLocaleString()} mm, 1/${sh.s}`,sh.over)}
+function build(){try{m=raw?FD.prep(raw,o.turn):null;img=null;if(m){const q=FD.shade(m),c=document.createElement('canvas');c.width=q.w;c.height=q.h;c.getContext('2d').putImageData(new ImageData(q.data,q.w,q.h),0,0);img=c.toDataURL('image/png')}}catch(e){m=null;ui();mats();paper();msg('이 가구는 도면으로 만들지 못했어요. 면이 있는 그룹인지 확인해 주세요.',1);return}ui();mats();paper()}
+// 같은 가구를 고쳐서 다시 온 것이면 고른 설정과 마감재 이름을 그대로 둔다
+function load(r){if(r&&raw&&r.id&&r.id===raw.id){const by={},old=raw.mats;for(const i in tags)by[old[i]?.name]=tags[i];tags={};r.mats.forEach((q,i)=>{if(by[q.name])tags[i]=by[q.name]});raw=r;setTimeout(build,20);return}
+ raw=r;tags={};o.turn=0;o.pos=50;o.flip=0;vb=FIT.slice();name=r?.name||'';$('name').value=name;if(r&&r.tri.length>40000)msg('면이 많아서 조금 걸려요');setTimeout(build,20)}
+const keep=()=>{try{localStorage.fd_opt=JSON.stringify(o)}catch{}};
+document.body.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;if(d.z){+d.z?zoomAt(d.z>0?.7:1/.7,vb[0]+vb[2]/2,vb[1]+vb[3]/2):(vb=FIT.slice(),view());return}if(!d.k)return;const k=d.k,v=d.v;
+ if(k==='cut'){o.cut=v;o.sec=1}else if(k==='flip'){if(!o.sec)return;o.flip=o.flip?0:1}else o[k]=['turn','sec','iso','tag'].includes(k)?+v:v;keep();if(k==='turn')tags={};k==='turn'?build():(ui(),mats(),paper());[...document.querySelectorAll('#set button')].find(q=>q.dataset.k===k&&q.dataset.v===v)?.focus({preventScroll:true})});
+$('sc').onchange=e=>{o.sc=+e.target.value;keep();paper()};$('ex').onchange=e=>{cur=+e.target.value;load(SAMPLES[cur])};
+let raf=0;$('pos').oninput=e=>{o.pos=+e.target.value;posT();cancelAnimationFrame(raf);raf=requestAnimationFrame(paper)};
+$('name').oninput=e=>name=e.target.value;
+$('mts').oninput=e=>{const i=e.target.dataset.m,q=tags[i]||(tags[i]={on:1});e.target.type==='checkbox'?q.on=+e.target.checked:q.t=e.target.value;paper()};
+// ---- 저장
+let ft;const font=()=>ft||(ft=new Promise((r,j)=>{const s=document.createElement('script');s.src='font.js';s.onload=()=>{const f=new FontFace('FD',Uint8Array.from(atob(FONT),c=>c.charCodeAt(0)));f.load().then(()=>document.fonts.add(f)).finally(()=>r(FONT))};s.onerror=()=>{ft=null;j()};document.head.append(s)}));
+const b64=u=>{u=new Uint8Array(u);let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(t)};
+async function save(ext,make){const n=((name||'가구')+' 제작도').replace(/[\\/:*?"<>|]/g,' ').trim();msg('만드는 중');try{const d=await make();if(SU){sketchup.fd_save(n+'.'+ext,b64(d));return}
+  await dl.save(ext==='dxf'?{filename:n+'_DXF.zip',data:zip('drawing.dxf',new Uint8Array(d))}:{filename:n+'.'+ext,data:d});msg('저장했어요')}catch(e){msg(e?.code==='declined'?'저장을 취소했어요':'저장하지 못했어요. 다시 눌러 주세요.',e?.code!=='declined')}}
+$('bDxf').onclick=()=>save('dxf',async()=>new TextEncoder().encode(FD.dxf(sh)).buffer);
+$('bPdf').onclick=()=>save('pdf',async()=>{const f=await font();return FD.pdf(sh,jspdf.jsPDF,f)});
+$('bPng').onclick=()=>save('png',async()=>{await font();const c=document.createElement('canvas');c.width=4200;c.height=2970;await FD.paint(c.getContext('2d'),sh,10);return new Promise((r,j)=>c.toBlob(q=>q?q.arrayBuffer().then(r):j(),'image/png'))});
+// 웹에서는 DXF를 바로 저장할 수 없어 압축 없이 zip에 담는다
+function zip(nm,d){const n=new TextEncoder().encode(nm);let c=-1;for(const x of d){c^=x;for(let i=0;i<8;i++)c=c>>>1^(c&1?0xEDB88320:0)}c=~c>>>0;const L=new Uint8Array(98+n.length*2+d.length),v=new DataView(L.buffer);let p=0;const w=(...a)=>{for(const[x,s]of a){s===2?v.setUint16(p,x,true):v.setUint32(p,x,true);p+=s}},h=[[20,2],[2048,2],[0,2],[0,2],[33,2],[c,4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
+ w([0x04034b50,4],...h);L.set(n,p);p+=n.length;L.set(d,p);p+=d.length;const cd=p;w([0x02014b50,4],[20,2],...h,[0,2],[0,2],[0,2],[0,4],[0,4]);L.set(n,p);p+=n.length;const z=p-cd;w([0x06054b50,4],[0,2],[0,2],[1,2],[1,2],[z,4],[cd,4],[0,2]);return L}
+window.FDAPP={load,msg};
+if(SU){document.documentElement.dataset.theme='light';ui();paper();sketchup.fd_ready()}
+else{const st=()=>({cur,o,tags,name}),go=d=>{if(d?.o){load(SAMPLES[d.cur]||SAMPLES[0]);({cur,o,tags,name}=d);$('name').value=name}else load(SAMPLES[0])},hot=window.claude?.hot;hot?.snapshot?.(st);hot?.ready?hot.ready(go):go(hot?.data);window.claude?.use?.('downloads').then(x=>{dl=x;if(m)for(const q of['bDxf','bPdf','bPng'])$(q).disabled=!x})}
+addEventListener('load',()=>font().catch(()=>{}));
+}
+</script><script src="jspdf.js"></script></body></html>
